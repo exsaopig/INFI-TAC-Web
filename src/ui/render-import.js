@@ -289,11 +289,11 @@ export function renderImportTab(container, app) {
     ${
       !state.enemyList
         ? `<div class="guide-banner">
-            <div style="min-width:0; flex:1">
+            <div class="guide-banner-body">
               <div style="font-weight:800; color:var(--text-strong)">100% Free Deterministic N5.3 Core — Try in 1 Click</div>
               <div class="guide-banner-sub">Load a sample ITS18 Courtesy List immediately — zero login, zero API key required.</div>
             </div>
-            <div class="row-wrap" style="gap:6px; flex-shrink:0">
+            <div class="guide-banner-actions">
               <button id="btn-demo-o12" type="button" class="btn btn-sm btn-primary">Demo: O-12</button>
               <button id="btn-demo-hb" type="button" class="btn btn-sm btn-tinted">Demo: Hassassin</button>
               <button id="btn-banner-usage" type="button" class="btn btn-sm">Guide</button>
@@ -301,11 +301,11 @@ export function renderImportTab(container, app) {
           </div>`
         : !aiReady
           ? `<div class="guide-banner">
-              <div style="min-width:0; flex:1">
+              <div class="guide-banner-body">
                 <div style="font-weight:800; color:var(--text-strong)">Offline Core Active · Optional BYOK AI Available</div>
                 <div class="guide-banner-sub">Connect Gemini (Free Tier), OpenRouter, OpenAI, Claude, or DeepSeek for natural-language Q&amp;A &amp; photo import.</div>
               </div>
-              <div class="row" style="gap:6px; flex-shrink:0">
+              <div class="guide-banner-actions">
                 <button id="btn-banner-api" type="button" class="btn btn-sm btn-tinted">Connect AI</button>
                 <button id="btn-banner-usage" type="button" class="btn btn-sm">Guide</button>
               </div>
