@@ -37,7 +37,7 @@ Built for mobile table-side play (iOS / Android PWA), iPad tournaments, and desk
      - **OpenRouter** — *1 key unlocks 200+ models (Claude, GPT, Gemini, DeepSeek, Llama)*
      - **OpenAI** (`gpt-4.1-mini` / `gpt-4o` / `o4-mini` / `gpt-5-mini`)
      - **Anthropic Claude** (Native Messages API with direct browser CORS)
-     - **DeepSeek Official** (`deepseek-chat` / `deepseek-reasoner` / `deepseek-flash`)
+     - **DeepSeek Official** (`deepseek-flash` V4.1 Flash with `none/low/high/max` thinking, plus `deepseek-chat` / `deepseek-reasoner`)
      - **Groq**, **Local Ollama / LM Studio**, and **Custom OpenAI-Compatible** endpoints
    - Includes a **Built-In Two-Layer Red-Team Adversarial Auditor** that verifies every AI response against exact per-option database ground truth to eliminate hallucinated loadouts, AVA violations, and N5.3 rules traps.
 5. **Offline N5.3 Rules & ITS Season 18 (Overheat) Quick Reference**

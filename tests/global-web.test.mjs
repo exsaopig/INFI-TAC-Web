@@ -90,6 +90,21 @@ test('Per-model capability matrix prevents OpenAI / DeepSeek / Gemini parameter 
   assert.equal(dsFlash.supportsDeepSeekThinking, true);
   assert.equal(dsFlash.requiresReasoningContentEcho, true);
   assert.equal(dsFlash.supportsDeepSeekFilesApi, true);
+  assert.deepEqual(dsFlash.supportedEfforts, ['none', 'low', 'high', 'max']);
+
+  // DeepSeek Official preset defaults to V4.1 Flash (deepseek-flash) & auto-migrates untouched legacy chat/reasoner pair
+  const dsDef = getActiveProviderConfig(normalizeAiSettings({ provider: 'deepseek', apiKey: 'sk-test' }));
+  assert.equal(dsDef.fastModel, 'deepseek-flash');
+  assert.equal(dsDef.deepModel, 'deepseek-flash');
+  const dsMigrated = getActiveProviderConfig(
+    normalizeAiSettings({
+      provider: 'deepseek',
+      apiKey: 'sk-test',
+      profiles: { deepseek: { apiKey: 'sk-test', fastModel: 'deepseek-chat', deepModel: 'deepseek-reasoner' } },
+    })
+  );
+  assert.equal(dsMigrated.fastModel, 'deepseek-flash');
+  assert.equal(dsMigrated.deepModel, 'deepseek-flash');
 
   const claude = detectModelCapabilities('anthropic', 'claude-sonnet-4-20250514');
   assert.equal(claude.protocol, 'anthropic');

@@ -33,9 +33,10 @@ export const REASONING_TIERS = [
   { id: 'low', label: 'Low · Fast Mode (Quick tabletop response)' },
   { id: 'medium', label: 'Medium · Balanced (Solid multi-marker deduction)' },
   { id: 'high', label: 'High · Deep Analysis ✦ (Complex full-list deduction)' },
+  { id: 'max', label: 'Max · Ultra Deep ✦✦ (DeepSeek V4.1 Flash max reasoning)' },
 ];
 
-const VALID_EFFORTS = new Set(['none', 'low', 'medium', 'high']);
+const VALID_EFFORTS = new Set(['none', 'low', 'medium', 'high', 'max']);
 
 /**
  * Normalize settings (including multi-provider saved profiles & legacy DeepSeek migration).
@@ -67,8 +68,8 @@ export function normalizeAiSettings(raw = {}) {
   const existingProfile = profiles[provider] || {};
   const apiKey = existingProfile.apiKey ?? s.apiKey ?? '';
   const baseUrl = existingProfile.baseUrl ?? s.baseUrl ?? preset.baseUrl;
-  const fastModel = existingProfile.fastModel || s.fastModel || preset.fastModel;
-  const deepModel = existingProfile.deepModel || s.deepModel || preset.deepModel;
+  let fastModel = existingProfile.fastModel || s.fastModel || preset.fastModel;
+  let deepModel = existingProfile.deepModel || s.deepModel || preset.deepModel;
   const supportsVision =
     existingProfile.supportsVision !== undefined
       ? Boolean(existingProfile.supportsVision)
@@ -79,6 +80,18 @@ export function normalizeAiSettings(raw = {}) {
     existingProfile.probedCaps && typeof existingProfile.probedCaps === 'object'
       ? { ...existingProfile.probedCaps }
       : {};
+
+  // Auto-upgrade untouched legacy DeepSeek default pair (deepseek-chat + deepseek-reasoner) to DeepSeek V4.1 Flash
+  if (
+    provider === 'deepseek' &&
+    fastModel === 'deepseek-chat' &&
+    deepModel === 'deepseek-reasoner' &&
+    !probedCaps['deepseek-chat'] &&
+    !probedCaps['deepseek-reasoner']
+  ) {
+    fastModel = 'deepseek-flash';
+    deepModel = 'deepseek-flash';
+  }
 
   profiles[provider] = {
     apiKey: String(apiKey || ''),
@@ -139,7 +152,7 @@ export function getActiveProviderConfig(settings) {
   const norm = normalizeAiSettings(settings);
   const preset = getProviderPreset(norm.provider);
   const prof = norm.profiles[preset.id] || {};
-  const isDeep = norm.reasoningEffort === 'high' || norm.reasoningEffort === 'medium';
+  const isDeep = norm.reasoningEffort === 'high' || norm.reasoningEffort === 'medium' || norm.reasoningEffort === 'max';
   const fastModel = (prof.fastModel || preset.fastModel || '').trim();
   const deepModel = (prof.deepModel || preset.deepModel || fastModel || '').trim();
   const activeModel = isDeep ? deepModel || fastModel : fastModel || deepModel;
@@ -450,6 +463,7 @@ export async function callAiChat({
   const clampEffort = (req, supported) => {
     if (!Array.isArray(supported) || supported.length === 0) return req;
     if (supported.includes(req)) return req;
+    if (req === 'max') return supported.includes('high') ? 'high' : supported[supported.length - 1];
     if (req === 'medium') return supported.includes('high') ? 'high' : supported[0];
     if (req === 'none') return supported.includes('low') ? 'low' : supported[0];
     if (req === 'low') return supported.includes('medium') ? 'medium' : supported[0];
@@ -458,10 +472,10 @@ export async function callAiChat({
   };
   const effort = clampEffort(rawEffort, caps.supportedEfforts);
 
-  const isDeep = effort === 'high';
+  const isDeep = effort === 'high' || effort === 'max';
   const effectiveMaxTokens = Math.min(
     caps.maxOutputTokens || 8192,
-    maxTokens ?? (isDeep ? 8192 : effort === 'medium' ? 6144 : 4096)
+    maxTokens ?? (effort === 'max' ? 32768 : isDeep ? 16384 : 8192)
   );
   const firstByteTimeout = timeoutMs ?? (isDeep ? 95000 : 55000);
   const idleChunkTimeout = isDeep ? 65000 : 40000;
@@ -1003,7 +1017,7 @@ export async function probeModelThinking(settings, modelId) {
     return res;
   };
 
-  // Strategy A: DeepSeek V4 Flash (`thinking: { type: 'enabled' }` + `reasoning_effort`)
+  // Strategy A: DeepSeek V4.1 Flash (`thinking: { type: 'enabled' }` + `reasoning_effort`)
   if (cfg.provider === 'deepseek' || /^deepseek-flash/i.test(targetModel)) {
     const rDs = await tryWithAutoWireFix({ thinking: { type: 'enabled' }, reasoning_effort: 'low' });
     if (rDs.ok) {
@@ -1013,12 +1027,12 @@ export async function probeModelThinking(settings, modelId) {
         verifiedAt: Date.now(),
         latencyMs: rDs.latencyMs,
         thinkingProtocol: 'deepseek_thinking',
-        supportedEfforts: ['none', 'low', 'high'],
+        supportedEfforts: ['none', 'low', 'high', 'max'],
         usesMaxCompletionTokens,
         omitTemperature,
         sawReasoning: rDs.sawReasoning || true,
         supportsVision: heur.supportsVision,
-        note: 'Verified DeepSeek Thinking (Off / Low / High)',
+        note: 'Verified DeepSeek V4.1 Flash Thinking (Off / Low / High / Max)',
       };
     }
     fatalIfNonParam(rDs);

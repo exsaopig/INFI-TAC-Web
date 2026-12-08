@@ -67,7 +67,7 @@ export function renderSettingsTab(container, app) {
   const { settings, meta, uiState } = app;
   const cfg = getActiveProviderConfig(settings);
   const preset = cfg.preset;
-  const curEffort = ['none', 'low', 'medium', 'high'].includes(cfg.reasoningEffort) ? cfg.reasoningEffort : 'low';
+  const curEffort = ['none', 'low', 'medium', 'high', 'max'].includes(cfg.reasoningEffort) ? cfg.reasoningEffort : 'low';
   const curTheme = app.theme === 'light' ? 'light' : 'dark';
   const curLocale = getLocale();
   const connected = isAiConfigured(settings);
@@ -112,7 +112,7 @@ export function renderSettingsTab(container, app) {
   const deepProbed = cfg.deepModel ? cfg.probedCaps?.[cfg.deepModel] || null : null;
   const fastCaps = detectModelCapabilities(cfg.provider, cfg.fastModel, fastProbed);
   const deepCaps = detectModelCapabilities(cfg.provider, cfg.deepModel, deepProbed);
-  const activeCaps = curEffort === 'high' || curEffort === 'medium' ? deepCaps : fastCaps;
+  const activeCaps = curEffort === 'high' || curEffort === 'medium' || curEffort === 'max' ? deepCaps : fastCaps;
   const fastBadge = formatProbedBadge(fastCaps, fastProbed);
   const deepBadge = formatProbedBadge(deepCaps, deepProbed);
 
@@ -127,8 +127,10 @@ export function renderSettingsTab(container, app) {
     low: '低 · 极速模式（牌桌秒回）',
     medium: '中 · 均衡模式（常规暗表推演）',
     high: '高 · 深度推演 ✦（复杂多区反推）',
+    max: '极致 · Max ✦✦（DeepSeek V4.1 满血思考）',
   };
-  const effortOptions = REASONING_TIERS.map((ef) => {
+  const showMaxTier = combinedSupportedEfforts.has('max') || curEffort === 'max';
+  const effortOptions = REASONING_TIERS.filter((ef) => ef.id !== 'max' || showMaxTier).map((ef) => {
     const supported = hasAdjustableThinking ? combinedSupportedEfforts.has(ef.id) : ef.id === 'low' || ef.id === 'high';
     const baseLbl = isZh() ? tierLabelsZh[ef.id] || ef.label : ef.label;
     const suffix =
@@ -455,7 +457,7 @@ export function renderSettingsTab(container, app) {
     s.deepModel = prof.deepModel;
     s.supportsVision = prof.supportsVision;
     const effVal = container.querySelector('#sel-effort')?.value;
-    s.reasoningEffort = ['none', 'low', 'medium', 'high'].includes(effVal) ? effVal : 'low';
+    s.reasoningEffort = ['none', 'low', 'medium', 'high', 'max'].includes(effVal) ? effVal : 'low';
     s.redTeamAudit = container.querySelector('#chk-red-team')?.checked !== false;
     s.storageMode = container.querySelector('#chk-session-only')?.checked ? 'session' : 'local';
     app.saveSettings();

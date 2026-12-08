@@ -275,8 +275,8 @@ const app = {
   getAiPersona() {
     const deployed = isAiConfigured(this.settings);
     const cfg = getActiveProviderConfig(this.settings);
-    const effort = cfg.reasoningEffort === 'high' ? 'high' : 'low';
-    const isHighEffort = effort === 'high';
+    const effort = cfg.reasoningEffort || 'low';
+    const isHighEffort = effort === 'high' || effort === 'max';
 
     if (!deployed) {
       return {

@@ -94,23 +94,23 @@ export const PROVIDER_PRESETS = [
   },
   {
     id: 'deepseek',
-    name: 'DeepSeek Official',
+    name: 'DeepSeek Official (V4.1 Flash)',
     shortName: 'DeepSeek',
-    badge: 'Ultra-Low Cost',
+    badge: 'V4.1 Flash',
     protocol: 'deepseek',
     baseUrl: 'https://api.deepseek.com',
-    fastModel: 'deepseek-chat',
-    deepModel: 'deepseek-reasoner',
-    suggestedModels: ['deepseek-chat', 'deepseek-reasoner', 'deepseek-flash'],
+    fastModel: 'deepseek-flash',
+    deepModel: 'deepseek-flash',
+    suggestedModels: ['deepseek-flash', 'deepseek-chat', 'deepseek-reasoner'],
     requiresApiKey: true,
     supportsTools: true,
     supportsVision: true,
     supportsReasoningEffort: true,
     supportsFilesApi: true,
-    maxOutputTokens: 16384,
+    maxOutputTokens: 32768,
     keyPlaceholder: 'sk-...',
     keyPortalUrl: 'https://platform.deepseek.com/api_keys',
-    docsNote: 'Supports DeepSeek Chat, Reasoner, and V4 Flash (with native thinking & PDF Files API).',
+    docsNote: 'Official DeepSeek V4.1 Flash (deepseek-flash) with native thinking (none/low/high/max), vision, and PDF /files API.',
   },
   {
     id: 'groq',
@@ -240,7 +240,7 @@ export function detectModelCapabilities(providerId, modelId, probedOverride = nu
 
   if (isDeepSeekV4Flash) {
     thinkingProtocol = 'deepseek_thinking';
-    supportedEfforts = ['none', 'low', 'high'];
+    supportedEfforts = ['none', 'low', 'high', 'max'];
   } else if (isDeepSeekReasoner) {
     thinkingProtocol = 'fixed_reasoning';
     supportedEfforts = [];
