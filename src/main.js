@@ -312,12 +312,12 @@ const app = {
         isHighEffort,
         isReasoner: isHighEffort,
         providerName: provTag,
-        name: `EI · Aspect (${provTag})`,
-        shortLabel: isHighEffort ? `EI · ${provTag} ✦` : `EI · ${provTag}`,
+        name: L('EI · Aspect', 'EI 进化智脑'),
+        shortLabel: isHighEffort ? L('EI · Aspect ✦', 'EI · 智脑 ✦') : L('EI · Aspect', 'EI · 智脑'),
         pillClass: 'pill-ei',
         icon: '🟣',
         color: '#d8b4fe',
-        connectVerb: `connecting to EI Aspect via ${provTag}`,
+        connectVerb: L(`connecting to EI Aspect (${provTag})`, `接入 EI 进化智脑（${provTag}）`),
       };
     }
     if (myP === 501 || myP === 801 || (myP !== 701 && enP === 701)) {
@@ -328,12 +328,12 @@ const app = {
         isHighEffort,
         isReasoner: isHighEffort,
         providerName: provTag,
-        name: `Nomad · Arachne (${provTag})`,
-        shortLabel: isHighEffort ? `Arachne · ${provTag} ✦` : `Arachne · ${provTag}`,
+        name: L('Nomad · Arachne', 'Nomad 蛛网脚本'),
+        shortLabel: isHighEffort ? L('Nomad · Arachne ✦', 'Nomad · 蛛网 ✦') : L('Nomad · Arachne', 'Nomad · 蛛网'),
         pillClass: 'pill-nomad',
         icon: '🔻',
         color: '#fca5a5',
-        connectVerb: `routing Arachne script via ${provTag}`,
+        connectVerb: L(`routing Arachne script (${provTag})`, `挂载 Nomad 蛛网脚本（${provTag}）`),
       };
     }
     return {
@@ -343,12 +343,12 @@ const app = {
       isHighEffort,
       isReasoner: isHighEffort,
       providerName: provTag,
-      name: `ALEPH · MAYA (${provTag})`,
-      shortLabel: isHighEffort ? `MAYA · ${provTag} ✦` : `MAYA · ${provTag}`,
+      name: L('ALEPH · MAYA', 'ALEPH 玛雅网络'),
+      shortLabel: isHighEffort ? L('ALEPH · MAYA ✦', 'ALEPH · 玛雅 ✦') : L('ALEPH · MAYA', 'ALEPH · 玛雅'),
       pillClass: 'pill-aleph',
       icon: '🔷',
       color: '#38bdf8',
-      connectVerb: `linking MAYA uplink via ${provTag}`,
+      connectVerb: L(`linking MAYA uplink (${provTag})`, `接入 ALEPH 玛雅网络（${provTag}）`),
     };
   },
 

@@ -9,9 +9,13 @@ import {
   getActiveProviderConfig,
   isAiConfigured,
   detectModelCapabilities,
+  isLikelyChatModel,
   classifyProviderError,
   consumeOpenAiSseStream,
   callAiChat,
+  fetchAvailableModels,
+  probeModelThinking,
+  probeProviderModelsAndThinking,
   parseTabletopCount,
 } from '../src/ai/provider-client.js';
 import {
@@ -137,6 +141,131 @@ test('Anthropic adapter builds native Messages payload & parses SSE text + tool_
     stop_reason: 'end_turn',
   });
   assert.equal(nonStream.message.content, 'OK');
+
+  // Anthropic extended thinking budget omits temperature & guarantees max_tokens > budget_tokens
+  const thinkPayload = buildAnthropicPayload({
+    model: 'claude-sonnet-4-20250514',
+    messages: [{ role: 'user', content: 'analyze' }],
+    temperature: 0.2,
+    maxTokens: 2048,
+    thinkingBudget: 3072,
+  });
+  assert.deepEqual(thinkPayload.thinking, { type: 'enabled', budget_tokens: 3072 });
+  assert.equal('temperature' in thinkPayload, false);
+  assert.ok(thinkPayload.max_tokens >= 4096);
+});
+
+test('1-Click Model & Thinking Prober filters non-chat models, auto-adapts wire params, and detects thinking tiers', async () => {
+  assert.equal(isLikelyChatModel('gemini-2.5-flash'), true);
+  assert.equal(isLikelyChatModel('text-embedding-3-large'), false);
+  assert.equal(isLikelyChatModel('whisper-1'), false);
+  assert.equal(isLikelyChatModel('imagen-3.0-generate'), false);
+
+  const origFetch = globalThis.fetch;
+  try {
+    // 1. Gemini `/models` strips `models/` prefix & filters embeddings/imagen
+    globalThis.fetch = async (url) => {
+      if (url.endsWith('/models')) {
+        return new Response(
+          JSON.stringify({
+            data: [
+              { id: 'models/gemini-2.5-flash' },
+              { id: 'models/text-embedding-004' },
+              { id: 'models/imagen-3.0' },
+              { id: 'models/gemini-2.5-pro' },
+            ],
+          }),
+          { status: 200, headers: { 'content-type': 'application/json' } }
+        );
+      }
+      return new Response(
+        JSON.stringify({ choices: [{ message: { role: 'assistant', content: 'OK', reasoning_content: 'brief' } }] }),
+        { status: 200, headers: { 'content-type': 'application/json' } }
+      );
+    };
+    const gemSettings = normalizeAiSettings({ provider: 'gemini', apiKey: 'AIzaTest' });
+    const probedGem = await probeProviderModelsAndThinking(gemSettings);
+    assert.deepEqual(
+      probedGem.models.map((m) => m.id),
+      ['gemini-2.5-flash', 'gemini-2.5-pro']
+    );
+    assert.equal(probedGem.probedCaps['gemini-2.5-flash'].thinkingProtocol, 'reasoning_effort');
+    assert.ok(probedGem.probedCaps['gemini-2.5-flash'].supportedEfforts.includes('none'));
+
+    // 2. Custom relay: rejects reasoning_effort (400), succeeds on plain call -> probed as 'none' & callAiChat omits reasoning_effort!
+    const customCaptured = [];
+    globalThis.fetch = async (_url, init) => {
+      const body = JSON.parse(init.body);
+      customCaptured.push(body);
+      if (body.reasoning_effort) {
+        return new Response(JSON.stringify({ error: { message: 'Unsupported parameter: reasoning_effort' } }), {
+          status: 400,
+          headers: { 'content-type': 'application/json' },
+        });
+      }
+      return new Response(
+        JSON.stringify({ choices: [{ message: { role: 'assistant', content: 'OK' } }] }),
+        { status: 200, headers: { 'content-type': 'application/json' } }
+      );
+    };
+    const customSettings = normalizeAiSettings({
+      provider: 'custom',
+      apiKey: 'sk-custom',
+      baseUrl: 'https://relay.example.com/v1',
+      fastModel: 'my-chat-model',
+      deepModel: 'my-chat-model',
+      reasoningEffort: 'high',
+    });
+    const probePlain = await probeModelThinking(customSettings, 'my-chat-model');
+    assert.equal(probePlain.thinkingProtocol, 'none');
+    assert.deepEqual(probePlain.supportedEfforts, []);
+
+    // Persist probedCaps and verify callAiChat omits reasoning_effort cleanly!
+    customSettings.profiles.custom.probedCaps = { 'my-chat-model': probePlain };
+    customCaptured.length = 0;
+    await callAiChat({ settings: customSettings, messages: [{ role: 'user', content: 'hi' }] });
+    assert.equal('reasoning_effort' in customCaptured[0], false, 'Probed standard chat model must NOT receive reasoning_effort');
+
+    // 3. Custom relay with fixed built-in reasoning (emits reasoning_content on plain call after rejecting reasoning_effort)
+    globalThis.fetch = async (_url, init) => {
+      const body = JSON.parse(init.body);
+      if (body.reasoning_effort || body.thinking) {
+        return new Response(JSON.stringify({ error: { message: 'Unknown parameter' } }), { status: 400 });
+      }
+      return new Response(
+        JSON.stringify({ choices: [{ message: { role: 'assistant', content: 'OK', reasoning_content: 'step 1' } }] }),
+        { status: 200, headers: { 'content-type': 'application/json' } }
+      );
+    };
+    const probeFixed = await probeModelThinking(customSettings, 'custom-r1');
+    assert.equal(probeFixed.thinkingProtocol, 'fixed_reasoning');
+    assert.deepEqual(probeFixed.supportedEfforts, []);
+
+    // 4. Anthropic extended thinking probe -> detects 'anthropic_thinking' on Sonnet 4 and 'none' on Haiku 3.5
+    globalThis.fetch = async (_url, init) => {
+      const body = JSON.parse(init.body);
+      if (body.model.includes('haiku') && body.thinking) {
+        return new Response(JSON.stringify({ error: { message: 'thinking not supported for haiku' } }), { status: 400 });
+      }
+      return new Response(
+        JSON.stringify({
+          content: body.thinking
+            ? [{ type: 'thinking', thinking: 'hmm' }, { type: 'text', text: 'OK' }]
+            : [{ type: 'text', text: 'OK' }],
+          stop_reason: 'end_turn',
+        }),
+        { status: 200, headers: { 'content-type': 'application/json' } }
+      );
+    };
+    const antSet = normalizeAiSettings({ provider: 'anthropic', apiKey: 'sk-ant-test' });
+    const pSonnet = await probeModelThinking(antSet, 'claude-sonnet-4-20250514');
+    assert.equal(pSonnet.thinkingProtocol, 'anthropic_thinking');
+    assert.deepEqual(pSonnet.supportedEfforts, ['none', 'low', 'medium', 'high']);
+    const pHaiku = await probeModelThinking(antSet, 'claude-3-5-haiku-latest');
+    assert.equal(pHaiku.thinkingProtocol, 'none');
+  } finally {
+    globalThis.fetch = origFetch;
+  }
 });
 
 test('OpenAI SSE parser & callAiChat send exact protocol headers for Anthropic and OpenRouter', async () => {

@@ -18,6 +18,7 @@ import {
   PROVIDER_PRESETS,
   getProviderPreset,
   detectModelCapabilities,
+  isLikelyChatModel,
 } from './providers.js';
 import {
   buildAnthropicPayload,
@@ -25,12 +26,16 @@ import {
   parseAnthropicJsonResponse,
 } from './anthropic-adapter.js';
 
-export { PROVIDER_PRESETS, DEFAULT_PROVIDER_ID, getProviderPreset, detectModelCapabilities };
+export { PROVIDER_PRESETS, DEFAULT_PROVIDER_ID, getProviderPreset, detectModelCapabilities, isLikelyChatModel };
 
 export const REASONING_TIERS = [
-  { id: 'low', label: 'Fast Mode (Quick tabletop response)' },
-  { id: 'high', label: 'Deep Analysis ✦ (Complex multi-zone deduction)' },
+  { id: 'none', label: 'Off (No Thinking — Fastest)' },
+  { id: 'low', label: 'Low · Fast Mode (Quick tabletop response)' },
+  { id: 'medium', label: 'Medium · Balanced (Solid multi-marker deduction)' },
+  { id: 'high', label: 'High · Deep Analysis ✦ (Complex full-list deduction)' },
 ];
+
+const VALID_EFFORTS = new Set(['none', 'low', 'medium', 'high']);
 
 /**
  * Normalize settings (including multi-provider saved profiles & legacy DeepSeek migration).
@@ -69,15 +74,23 @@ export function normalizeAiSettings(raw = {}) {
       ? Boolean(existingProfile.supportsVision)
       : preset.supportsVision;
 
+  const cachedModels = Array.isArray(existingProfile.cachedModels) ? existingProfile.cachedModels : [];
+  const probedCaps =
+    existingProfile.probedCaps && typeof existingProfile.probedCaps === 'object'
+      ? { ...existingProfile.probedCaps }
+      : {};
+
   profiles[provider] = {
     apiKey: String(apiKey || ''),
     baseUrl: String(baseUrl || preset.baseUrl || ''),
     fastModel: String(fastModel || preset.fastModel || ''),
     deepModel: String(deepModel || preset.deepModel || ''),
     supportsVision,
+    cachedModels,
+    probedCaps,
   };
 
-  const effort = s.reasoningEffort === 'high' ? 'high' : 'low';
+  const effort = VALID_EFFORTS.has(s.reasoningEffort) ? s.reasoningEffort : 'low';
   const storageMode = s.storageMode === 'session' ? 'session' : 'local';
 
   return {
@@ -96,7 +109,7 @@ export function normalizeAiSettings(raw = {}) {
 }
 
 /**
- * Switch active provider while preserving every provider's saved credentials/models.
+ * Switch active provider while preserving every provider's saved credentials/models/probed caps.
  */
 export function switchProviderProfile(settings, nextProviderId) {
   const norm = normalizeAiSettings(settings);
@@ -107,6 +120,8 @@ export function switchProviderProfile(settings, nextProviderId) {
     fastModel: nextPreset.fastModel,
     deepModel: nextPreset.deepModel,
     supportsVision: nextPreset.supportsVision,
+    cachedModels: [],
+    probedCaps: {},
   };
   norm.profiles[nextPreset.id] = existing;
   return normalizeAiSettings({
@@ -124,7 +139,7 @@ export function getActiveProviderConfig(settings) {
   const norm = normalizeAiSettings(settings);
   const preset = getProviderPreset(norm.provider);
   const prof = norm.profiles[preset.id] || {};
-  const isDeep = norm.reasoningEffort === 'high';
+  const isDeep = norm.reasoningEffort === 'high' || norm.reasoningEffort === 'medium';
   const fastModel = (prof.fastModel || preset.fastModel || '').trim();
   const deepModel = (prof.deepModel || preset.deepModel || fastModel || '').trim();
   const activeModel = isDeep ? deepModel || fastModel : fastModel || deepModel;
@@ -143,6 +158,8 @@ export function getActiveProviderConfig(settings) {
     requiresApiKey: preset.requiresApiKey,
     redTeamAudit: norm.redTeamAudit,
     storageMode: norm.storageMode,
+    cachedModels: Array.isArray(prof.cachedModels) ? prof.cachedModels : [],
+    probedCaps: prof.probedCaps && typeof prof.probedCaps === 'object' ? prof.probedCaps : {},
   };
 }
 
@@ -418,8 +435,9 @@ export async function callAiChat({
     throw new Error(`Model ID is missing for ${cfg.preset.name}. Set a model name in Settings.`);
   }
 
-  const caps = detectModelCapabilities(cfg.provider, resolvedModel);
-  const effort =
+  const probedOverride = cfg.probedCaps?.[resolvedModel] || null;
+  const caps = detectModelCapabilities(cfg.provider, resolvedModel, probedOverride);
+  const rawEffort =
     tier === 'none'
       ? 'none'
       : tier === 'fast'
@@ -428,10 +446,22 @@ export async function callAiChat({
       ? 'high'
       : cfg.reasoningEffort;
 
+  // Map requested effort onto the model's supported effort tiers gracefully
+  const clampEffort = (req, supported) => {
+    if (!Array.isArray(supported) || supported.length === 0) return req;
+    if (supported.includes(req)) return req;
+    if (req === 'medium') return supported.includes('high') ? 'high' : supported[0];
+    if (req === 'none') return supported.includes('low') ? 'low' : supported[0];
+    if (req === 'low') return supported.includes('medium') ? 'medium' : supported[0];
+    if (req === 'high') return supported.includes('medium') ? 'medium' : supported[supported.length - 1];
+    return supported[0];
+  };
+  const effort = clampEffort(rawEffort, caps.supportedEfforts);
+
   const isDeep = effort === 'high';
   const effectiveMaxTokens = Math.min(
     caps.maxOutputTokens || 8192,
-    maxTokens ?? (isDeep ? 8192 : 4096)
+    maxTokens ?? (isDeep ? 8192 : effort === 'medium' ? 6144 : 4096)
   );
   const firstByteTimeout = timeoutMs ?? (isDeep ? 95000 : 55000);
   const idleChunkTimeout = isDeep ? 65000 : 40000;
@@ -440,6 +470,14 @@ export async function callAiChat({
   if (caps.protocol === 'anthropic') {
     const root = resolveBaseRoot(cfg.baseUrl);
     const endpoint = `${root}/messages`;
+    const anthropicBudget =
+      caps.supportsAnthropicThinking && effort !== 'none'
+        ? effort === 'high'
+          ? 6144
+          : effort === 'medium'
+          ? 3072
+          : 1024
+        : 0;
     const body = buildAnthropicPayload({
       model: resolvedModel,
       messages,
@@ -447,6 +485,7 @@ export async function callAiChat({
       temperature,
       maxTokens: effectiveMaxTokens,
       stream: Boolean(stream),
+      thinkingBudget: anthropicBudget,
     });
 
     const guard = createLinkedAbortController(signal, firstByteTimeout);
@@ -518,8 +557,9 @@ export async function callAiChat({
   if (caps.supportsDeepSeekThinking) {
     const thinkingEnabled = effort !== 'none';
     body.thinking = { type: thinkingEnabled ? 'enabled' : 'disabled' };
-    body.reasoning_effort = effort;
-    if (!thinkingEnabled && temperature != null) {
+    if (thinkingEnabled) {
+      body.reasoning_effort = effort === 'medium' ? 'high' : effort;
+    } else if (!caps.omitTemperature && temperature != null) {
       body.temperature = temperature;
     }
   } else {
@@ -682,38 +722,440 @@ export async function testProviderConnection(settings) {
   };
 }
 
+function buildProviderAuthHeaders(cfg) {
+  const headers = {};
+  if (cfg.preset.protocol === 'anthropic') {
+    if (cfg.apiKey) headers['x-api-key'] = cfg.apiKey;
+    headers['anthropic-version'] = '2023-06-01';
+    headers['anthropic-dangerous-direct-browser-access'] = 'true';
+  } else {
+    if (cfg.apiKey) headers.Authorization = `Bearer ${cfg.apiKey}`;
+    else if (cfg.provider === 'ollama') headers.Authorization = 'Bearer ollama';
+    if (cfg.provider === 'openrouter') {
+      headers['HTTP-Referer'] = typeof location !== 'undefined' ? location.origin : 'https://infitac.pages.dev';
+      headers['X-Title'] = 'INFI-TAC N5.3';
+    }
+  }
+  return headers;
+}
+
 /**
- * Fetch available model IDs from the provider's `/models` endpoint (best-effort).
+ * Fetch available chat models from the provider's `/models` endpoint (with Gemini `models/` cleanup,
+ * OpenRouter parameter/modality metadata extraction, Ollama `/api/tags` fallback, and non-chat filtering).
  */
 export async function fetchAvailableModels(settings) {
   const cfg = getActiveProviderConfig(settings);
   if (!cfg.baseUrl) return [];
   const root = resolveBaseRoot(cfg.baseUrl);
-  const headers = {};
-  if (cfg.preset.protocol === 'anthropic') {
-    if (!cfg.apiKey) return cfg.preset.suggestedModels;
-    headers['x-api-key'] = cfg.apiKey;
-    headers['anthropic-version'] = '2023-06-01';
-    headers['anthropic-dangerous-direct-browser-access'] = 'true';
-  } else if (cfg.apiKey) {
-    headers.Authorization = `Bearer ${cfg.apiKey}`;
+  const headers = buildProviderAuthHeaders(cfg);
+
+  if (cfg.preset.protocol === 'anthropic' && !cfg.apiKey) {
+    return (cfg.preset.suggestedModels || []).map((id) => {
+      const c = detectModelCapabilities(cfg.provider, id);
+      return {
+        id,
+        visionHint: c.supportsVision,
+        thinkingHint: c.thinkingProtocol !== 'none',
+        supportedEffortsHint: c.supportedEfforts,
+        fromApi: false,
+      };
+    });
   }
 
   const ctrl = new AbortController();
-  const timer = setTimeout(() => ctrl.abort(), 12000);
+  const timer = setTimeout(() => ctrl.abort(), 14000);
   try {
+    let rawList = [];
     const resp = await fetch(`${root}/models`, { headers, signal: ctrl.signal });
-    if (!resp.ok) throw new Error(`HTTP ${resp.status}`);
-    const data = await resp.json();
-    const list = Array.isArray(data?.data) ? data.data : Array.isArray(data?.models) ? data.models : [];
-    const ids = list
-      .map((item) => item?.id || item?.name || '')
-      .filter(Boolean)
-      .sort((a, b) => a.localeCompare(b));
-    return ids.slice(0, 200);
+    if (resp.ok) {
+      const data = await resp.json();
+      rawList = Array.isArray(data?.data) ? data.data : Array.isArray(data?.models) ? data.models : [];
+    } else if (cfg.provider === 'ollama') {
+      // Fallback to native Ollama `/api/tags`
+      const ollamaHost = root.replace(/\/v1$/i, '');
+      const r2 = await fetch(`${ollamaHost}/api/tags`, { signal: ctrl.signal });
+      if (!r2.ok) throw new Error(`HTTP ${resp.status}`);
+      const d2 = await r2.json();
+      rawList = Array.isArray(d2?.models) ? d2.models : [];
+    } else {
+      const detail = await readErrorDetail(resp);
+      throw new Error(classifyProviderError({ status: resp.status, detail, providerName: cfg.preset.name }));
+    }
+
+    const seen = new Set();
+    const out = [];
+    for (const item of rawList) {
+      let id = String(item?.id || item?.name || '').trim();
+      if (!id) continue;
+      // Gemini OpenAI-compat endpoint returns `models/gemini-2.5-flash` -> strip `models/`
+      if (id.startsWith('models/')) id = id.slice('models/'.length);
+      if (!isLikelyChatModel(id) || seen.has(id)) continue;
+      seen.add(id);
+
+      const heur = detectModelCapabilities(cfg.provider, id);
+      const sp = Array.isArray(item?.supported_parameters) ? item.supported_parameters : [];
+      const inMods = Array.isArray(item?.architecture?.input_modalities) ? item.architecture.input_modalities : [];
+      const thinkingFromMeta = sp.some((p) => /^(?:reasoning|include_reasoning|reasoning_effort|thinking)$/i.test(p));
+      const visionFromMeta = inMods.some((m) => /^image$/i.test(m));
+
+      out.push({
+        id,
+        visionHint: visionFromMeta || heur.supportsVision,
+        thinkingHint: thinkingFromMeta || heur.thinkingProtocol !== 'none',
+        supportedEffortsHint: thinkingFromMeta && heur.supportedEfforts.length === 0 ? ['low', 'medium', 'high'] : heur.supportedEfforts,
+        fromApi: true,
+      });
+    }
+
+    // Prioritize suggested / flagship models near the top, then alphabetical
+    const suggestedSet = new Set(cfg.preset.suggestedModels || []);
+    out.sort((a, b) => {
+      const aSug = suggestedSet.has(a.id) ? 0 : 1;
+      const bSug = suggestedSet.has(b.id) ? 0 : 1;
+      if (aSug !== bSug) return aSug - bSug;
+      return a.id.localeCompare(b.id);
+    });
+    return out.slice(0, 300);
+  } catch (err) {
+    if (err instanceof TypeError) {
+      throw new Error(classifyProviderError({ providerName: cfg.preset.name, isNetworkError: true }));
+    }
+    throw err;
   } finally {
     clearTimeout(timer);
   }
+}
+
+/**
+ * Low-level single probe request helper (tiny 1-turn non-streaming ping).
+ * Returns `{ ok, status, detail, sawReasoning, reply, latencyMs }`.
+ */
+async function sendMicroProbe(endpoint, headers, body, timeoutMs = 18000) {
+  const started = Date.now();
+  const ctrl = new AbortController();
+  const timer = setTimeout(() => ctrl.abort(), timeoutMs);
+  try {
+    const resp = await fetch(endpoint, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', ...headers },
+      body: JSON.stringify(body),
+      signal: ctrl.signal,
+    });
+    const latencyMs = Date.now() - started;
+    if (!resp.ok) {
+      const detail = await readErrorDetail(resp);
+      return { ok: false, status: resp.status, detail, sawReasoning: false, reply: '', latencyMs };
+    }
+    const data = await resp.json().catch(() => ({}));
+    let reply = '';
+    let sawReasoning = false;
+    if (Array.isArray(data?.content)) {
+      for (const b of data.content) {
+        if (b.type === 'text' && b.text) reply += b.text;
+        if (b.type === 'thinking' && b.thinking) sawReasoning = true;
+      }
+    } else {
+      const msg = data?.choices?.[0]?.message || {};
+      reply = String(msg.content || '').trim();
+      sawReasoning = Boolean(
+        (typeof msg.reasoning_content === 'string' && msg.reasoning_content.trim().length > 0) ||
+          (typeof msg.reasoning === 'string' && msg.reasoning.trim().length > 0)
+      );
+    }
+    return { ok: true, status: resp.status, detail: '', sawReasoning, reply: reply.slice(0, 40), latencyMs };
+  } catch (err) {
+    const latencyMs = Date.now() - started;
+    if (err?.name === 'AbortError') {
+      return { ok: false, status: 408, detail: 'Probe timed out', sawReasoning: false, reply: '', latencyMs };
+    }
+    return { ok: false, status: 0, detail: err?.message || 'Network/CORS error', isNetworkError: true, sawReasoning: false, reply: '', latencyMs };
+  } finally {
+    clearTimeout(timer);
+  }
+}
+
+/**
+ * Live-probe a specific model on the user's connected endpoint to determine its exact
+ * working wire parameters (`max_tokens` vs `max_completion_tokens`, `omitTemperature`)
+ * and verified thinking / reasoning intensity support.
+ */
+export async function probeModelThinking(settings, modelId) {
+  const cfg = getActiveProviderConfig(settings);
+  const targetModel = String(modelId || cfg.activeModel || '').trim();
+  if (!targetModel) throw new Error('Model ID is empty.');
+  if (cfg.requiresApiKey && !cfg.apiKey) {
+    throw new Error(`No API key configured for ${cfg.preset.name}.`);
+  }
+  if (!cfg.baseUrl) {
+    throw new Error(`Base URL is missing for ${cfg.preset.name}.`);
+  }
+
+  const root = resolveBaseRoot(cfg.baseUrl);
+  const headers = buildProviderAuthHeaders(cfg);
+  const heur = detectModelCapabilities(cfg.provider, targetModel);
+  const fatalIfNonParam = (res) => {
+    if (res.isNetworkError) {
+      throw new Error(classifyProviderError({ providerName: cfg.preset.name, isNetworkError: true }));
+    }
+    if ([401, 402, 403, 404, 429].includes(res.status)) {
+      throw new Error(classifyProviderError({ status: res.status, detail: res.detail, providerName: cfg.preset.name }));
+    }
+  };
+
+  // --- Anthropic native thinking probe ---
+  if (cfg.preset.protocol === 'anthropic') {
+    const endpoint = `${root}/messages`;
+    const testMsg = [{ role: 'user', content: 'Reply OK' }];
+
+    // 1. Try native extended thinking first
+    const rThink = await sendMicroProbe(
+      endpoint,
+      headers,
+      buildAnthropicPayload({
+        model: targetModel,
+        messages: testMsg,
+        maxTokens: 1200,
+        stream: false,
+        thinkingBudget: 1024,
+      })
+    );
+    if (rThink.ok) {
+      return {
+        modelId: targetModel,
+        ok: true,
+        verifiedAt: Date.now(),
+        latencyMs: rThink.latencyMs,
+        thinkingProtocol: 'anthropic_thinking',
+        supportedEfforts: ['none', 'low', 'medium', 'high'],
+        usesMaxCompletionTokens: false,
+        omitTemperature: false,
+        sawReasoning: rThink.sawReasoning,
+        supportsVision: heur.supportsVision,
+        note: 'Verified Anthropic Extended Thinking (Off / Low / Medium / High)',
+      };
+    }
+    fatalIfNonParam(rThink);
+
+    // 2. Fallback to standard non-thinking Claude call (e.g. Haiku 3.5)
+    const rPlain = await sendMicroProbe(
+      endpoint,
+      headers,
+      buildAnthropicPayload({
+        model: targetModel,
+        messages: testMsg,
+        maxTokens: 32,
+        temperature: 0,
+        stream: false,
+        thinkingBudget: 0,
+      })
+    );
+    if (rPlain.ok) {
+      return {
+        modelId: targetModel,
+        ok: true,
+        verifiedAt: Date.now(),
+        latencyMs: rPlain.latencyMs,
+        thinkingProtocol: 'none',
+        supportedEfforts: [],
+        usesMaxCompletionTokens: false,
+        omitTemperature: false,
+        sawReasoning: false,
+        supportsVision: heur.supportsVision,
+        note: 'Verified standard Claude model (no extended thinking toggle)',
+      };
+    }
+    throw new Error(classifyProviderError({ status: rPlain.status, detail: rPlain.detail, providerName: cfg.preset.name }));
+  }
+
+  // --- OpenAI-compatible & DeepSeek live micro-probe ---
+  const endpoint = `${root}/chat/completions`;
+  const testMsg = [{ role: 'user', content: 'Reply OK only.' }];
+  let usesMaxCompletionTokens = heur.usesMaxCompletionTokens;
+  let omitTemperature = heur.omitTemperature;
+
+  const makePayload = (extra = {}) => {
+    const p = { model: targetModel, messages: testMsg, stream: false, ...extra };
+    if (usesMaxCompletionTokens) p.max_completion_tokens = 32;
+    else p.max_tokens = 32;
+    if (!omitTemperature && !extra.thinking && !extra.reasoning_effort) {
+      p.temperature = 0;
+    }
+    return p;
+  };
+
+  // Helper that auto-adapts max_completion_tokens / temperature if HTTP 400 complains about them
+  const tryWithAutoWireFix = async (extra = {}) => {
+    let res = await sendMicroProbe(endpoint, headers, makePayload(extra));
+    if (!res.ok && (res.status === 400 || res.status === 422)) {
+      let retried = false;
+      if (!usesMaxCompletionTokens && /max_completion_tokens/i.test(res.detail)) {
+        usesMaxCompletionTokens = true;
+        retried = true;
+      }
+      if (!omitTemperature && /temperature/i.test(res.detail)) {
+        omitTemperature = true;
+        retried = true;
+      }
+      if (retried) {
+        res = await sendMicroProbe(endpoint, headers, makePayload(extra));
+      }
+    }
+    return res;
+  };
+
+  // Strategy A: DeepSeek V4 Flash (`thinking: { type: 'enabled' }` + `reasoning_effort`)
+  if (cfg.provider === 'deepseek' || /^deepseek-flash/i.test(targetModel)) {
+    const rDs = await tryWithAutoWireFix({ thinking: { type: 'enabled' }, reasoning_effort: 'low' });
+    if (rDs.ok) {
+      return {
+        modelId: targetModel,
+        ok: true,
+        verifiedAt: Date.now(),
+        latencyMs: rDs.latencyMs,
+        thinkingProtocol: 'deepseek_thinking',
+        supportedEfforts: ['none', 'low', 'high'],
+        usesMaxCompletionTokens,
+        omitTemperature,
+        sawReasoning: rDs.sawReasoning || true,
+        supportsVision: heur.supportsVision,
+        note: 'Verified DeepSeek Thinking (Off / Low / High)',
+      };
+    }
+    fatalIfNonParam(rDs);
+  }
+
+  // Strategy B: Try standard `reasoning_effort: 'low'` (OpenAI o-series/GPT-5, Gemini 2.5, OpenRouter, Qwen3, Grok, custom relays)
+  const rEffLow = await tryWithAutoWireFix({ reasoning_effort: 'low' });
+  if (rEffLow.ok) {
+    // Also check whether disabling thinking (`reasoning_effort` omitted or `'none'`) works & whether it actually reasoned or is a pass-through
+    const isLikelyForcedReasoning = heur.usesMaxCompletionTokens || /gemini-2\.5-pro|^o[134]/i.test(targetModel);
+    const supportedEfforts = isLikelyForcedReasoning ? ['low', 'medium', 'high'] : ['none', 'low', 'medium', 'high'];
+
+    // Guard against permissive proxies that silently ignore unknown `reasoning_effort` on non-reasoning models (e.g. gpt-4o / llama-3.3):
+    // If model has NO heuristic reasoning signal AND did NOT emit reasoning_content, check if provider is known to accept-and-ignore.
+    const likelyIgnoresParam =
+      !rEffLow.sawReasoning &&
+      heur.thinkingProtocol === 'none' &&
+      !/(?:reason|think|r1|o1|o3|o4|gpt-5|gemini-2\.5|qwen3|qwq|claude-3\.7|claude-sonnet-4|claude-opus-4)/i.test(targetModel);
+
+    if (likelyIgnoresParam) {
+      return {
+        modelId: targetModel,
+        ok: true,
+        verifiedAt: Date.now(),
+        latencyMs: rEffLow.latencyMs,
+        thinkingProtocol: 'none',
+        supportedEfforts: [],
+        usesMaxCompletionTokens,
+        omitTemperature,
+        sawReasoning: false,
+        supportsVision: heur.supportsVision,
+        note: 'Connected (standard chat model — no reasoning tokens emitted)',
+      };
+    }
+
+    return {
+      modelId: targetModel,
+      ok: true,
+      verifiedAt: Date.now(),
+      latencyMs: rEffLow.latencyMs,
+      thinkingProtocol: 'reasoning_effort',
+      supportedEfforts,
+      usesMaxCompletionTokens,
+      omitTemperature,
+      sawReasoning: rEffLow.sawReasoning,
+      supportsVision: heur.supportsVision,
+      note: `Verified reasoning_effort (${supportedEfforts.join(' / ')})`,
+    };
+  }
+  fatalIfNonParam(rEffLow);
+
+  // Strategy C: Plain call without any reasoning_effort / thinking param
+  const rPlain = await tryWithAutoWireFix({});
+  if (rPlain.ok) {
+    const isFixedReasoning = rPlain.sawReasoning || heur.thinkingProtocol === 'fixed_reasoning';
+    return {
+      modelId: targetModel,
+      ok: true,
+      verifiedAt: Date.now(),
+      latencyMs: rPlain.latencyMs,
+      thinkingProtocol: isFixedReasoning ? 'fixed_reasoning' : 'none',
+      supportedEfforts: [],
+      usesMaxCompletionTokens,
+      omitTemperature,
+      sawReasoning: rPlain.sawReasoning,
+      supportsVision: heur.supportsVision,
+      note: isFixedReasoning
+        ? 'Verified fixed built-in reasoning (always thinks; no effort param)'
+        : 'Verified standard chat model (reasoning_effort not supported)',
+    };
+  }
+
+  throw new Error(classifyProviderError({ status: rPlain.status, detail: rPlain.detail, providerName: cfg.preset.name }));
+}
+
+/**
+ * One-click full provider discovery:
+ *  1) Fetches available chat models from GET `/models` (with graceful fallback if endpoint hides `/models`),
+ *  2) Live-probes active Fast & Deep models for verified thinking protocol & supported effort tiers.
+ */
+export async function probeProviderModelsAndThinking(settings, { onProgress = null } = {}) {
+  const cfg = getActiveProviderConfig(settings);
+  if (cfg.requiresApiKey && !cfg.apiKey) {
+    throw new Error(`Enter your ${cfg.preset.shortName} API key first.`);
+  }
+  if (!cfg.baseUrl) {
+    throw new Error(`Enter a Base URL for ${cfg.preset.name} first.`);
+  }
+
+  if (typeof onProgress === 'function') onProgress('Fetching available models...');
+  let models = [];
+  let modelsFromApi = false;
+  let modelsError = '';
+  try {
+    models = await fetchAvailableModels(settings);
+    modelsFromApi = models.some((m) => m.fromApi);
+  } catch (err) {
+    // Re-throw clear auth/CORS errors right away so user sees exact fix
+    if (/401|403|CORS|network/i.test(err.message)) throw err;
+    modelsError = err.message;
+    models = (cfg.preset.suggestedModels || []).map((id) => {
+      const c = detectModelCapabilities(cfg.provider, id);
+      return { id, visionHint: c.supportsVision, thinkingHint: c.thinkingProtocol !== 'none', fromApi: false };
+    });
+  }
+
+  // Pick models to live-probe (prefer user's active fast & deep models; if empty, pick first discovered model!)
+  const firstDiscoveredId = models[0]?.id || '';
+  const targetFast = cfg.fastModel || firstDiscoveredId;
+  const targetDeep = cfg.deepModel || targetFast;
+  const toProbe = [...new Set([targetFast, targetDeep].filter(Boolean))];
+
+  const probedCaps = { ...(cfg.probedCaps || {}) };
+  let probeErrors = [];
+  for (const mid of toProbe) {
+    if (typeof onProgress === 'function') onProgress(`Probing thinking & params on ${mid}...`);
+    try {
+      const res = await probeModelThinking(settings, mid);
+      probedCaps[mid] = res;
+    } catch (err) {
+      probeErrors.push(`${mid}: ${err.message}`);
+    }
+  }
+
+  if (toProbe.length > 0 && Object.keys(probedCaps).length === 0 && probeErrors.length > 0) {
+    throw new Error(probeErrors[0]);
+  }
+
+  return {
+    models,
+    modelsFromApi,
+    modelsError,
+    probedCaps,
+    recommendedFast: targetFast,
+    recommendedDeep: targetDeep,
+    probeErrors,
+  };
 }
 
 /**

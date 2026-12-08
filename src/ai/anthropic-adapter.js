@@ -48,6 +48,7 @@ export function buildAnthropicPayload({
   temperature = 0.2,
   maxTokens = 8192,
   stream = false,
+  thinkingBudget = 0,
 }) {
   const systemParts = [];
   const outMessages = [];
@@ -109,17 +110,23 @@ export function buildAnthropicPayload({
     }
   }
 
+  const budget = Number(thinkingBudget) || 0;
+  const effectiveMaxTokens = budget > 0 ? Math.max(maxTokens, budget + 1024) : maxTokens;
+
   const body = {
     model,
-    max_tokens: maxTokens,
+    max_tokens: effectiveMaxTokens,
     messages: outMessages,
     stream: Boolean(stream),
   };
 
+  if (budget > 0) {
+    body.thinking = { type: 'enabled', budget_tokens: budget };
+  }
   if (systemParts.length) {
     body.system = systemParts.join('\n\n');
   }
-  if (temperature != null && Number.isFinite(temperature)) {
+  if (budget <= 0 && temperature != null && Number.isFinite(temperature)) {
     body.temperature = temperature;
   }
   if (Array.isArray(tools) && tools.length > 0) {

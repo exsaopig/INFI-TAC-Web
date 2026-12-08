@@ -185,34 +185,126 @@ export function getProviderPreset(providerId) {
 }
 
 /**
- * Determine model-level request quirks for OpenAI / DeepSeek / Gemini models.
+ * Filter out non-chat models returned by `/models` endpoints (embeddings, TTS, audio, image/video gen, moderation).
  */
-export function detectModelCapabilities(providerId, modelId) {
+export function isLikelyChatModel(modelId) {
+  const m = String(modelId || '').trim().toLowerCase();
+  if (!m) return false;
+  if (
+    /(?:^|[\/_-])(?:embedding|embed|whisper|tts|dall-e|imagen|veo|moderation|babbage|davinci|aqa|rerank|transcribe|speech|audio-preview|realtime|sora|flux|stable-diffusion|midjourney|guard|shieldgemma)/i.test(
+      m
+    )
+  ) {
+    return false;
+  }
+  return true;
+}
+
+/**
+ * Determine model-level request quirks & thinking protocols for all supported providers.
+ * When `probedOverride` (from live 1-click probe) is supplied, verified runtime behavior takes precedence!
+ */
+export function detectModelCapabilities(providerId, modelId, probedOverride = null) {
   const preset = getProviderPreset(providerId);
   const m = String(modelId || '').trim().toLowerCase();
 
   const isOpenAiReasoning =
-    (providerId === 'openai' || m.startsWith('openai/')) &&
+    (providerId === 'openai' || m.startsWith('openai/') || /^(?:o1|o3|o4|gpt-5)(?:[-.]|$)/i.test(m)) &&
     /^(?:openai\/)?(?:o1|o3|o4|gpt-5)(?:[-.]|$)/i.test(m);
 
   const isDeepSeekV4Flash =
-    providerId === 'deepseek' && /^deepseek-flash/i.test(m);
+    (providerId === 'deepseek' || providerId === 'custom') && /^deepseek-flash/i.test(m);
 
   const isDeepSeekReasoner =
-    providerId === 'deepseek' && /^deepseek-reasoner/i.test(m);
+    /(?:^|\/)deepseek-(?:reasoner|r1)/i.test(m);
 
   const isGemini25 =
-    (providerId === 'gemini' || m.startsWith('google/')) && /gemini-2\.5/i.test(m);
+    (providerId === 'gemini' || m.startsWith('google/') || /^gemini-2\.5/i.test(m)) && /gemini-2\.5/i.test(m);
 
-  return {
+  const isGemini25Pro = isGemini25 && /pro/i.test(m);
+
+  const isAnthropicThinking =
+    (preset.protocol === 'anthropic' || m.startsWith('anthropic/')) &&
+    /(?:claude-3[.-]7|claude-(?:sonnet|opus|haiku)-4|claude-4)/i.test(m);
+
+  const isQwenOrGrokReasoning =
+    /(?:qwq|qwen3|grok-3-mini|kimi-k2-thinking|glm-4\.5|glm-z1)/i.test(m);
+
+  const visionHeuristic =
+    /(?:gemini|gpt-4o|gpt-4\.1|gpt-5|o3|o4|claude-3|claude-sonnet-4|claude-opus-4|claude-4|vision|vl|pixtral|llama-4|qwen2\.5-vl|qwen-vl)/i.test(
+      m
+    );
+
+  let thinkingProtocol = 'none';
+  let supportedEfforts = [];
+
+  if (isDeepSeekV4Flash) {
+    thinkingProtocol = 'deepseek_thinking';
+    supportedEfforts = ['none', 'low', 'high'];
+  } else if (isDeepSeekReasoner) {
+    thinkingProtocol = 'fixed_reasoning';
+    supportedEfforts = [];
+  } else if (isAnthropicThinking && preset.protocol === 'anthropic') {
+    thinkingProtocol = 'anthropic_thinking';
+    supportedEfforts = ['none', 'low', 'medium', 'high'];
+  } else if (isOpenAiReasoning) {
+    thinkingProtocol = 'reasoning_effort';
+    supportedEfforts = ['low', 'medium', 'high'];
+  } else if (providerId === 'gemini' && isGemini25) {
+    thinkingProtocol = 'reasoning_effort';
+    supportedEfforts = isGemini25Pro ? ['low', 'medium', 'high'] : ['none', 'low', 'medium', 'high'];
+  } else if (isQwenOrGrokReasoning) {
+    thinkingProtocol = 'reasoning_effort';
+    supportedEfforts = ['low', 'medium', 'high'];
+  }
+
+  const base = {
     protocol: preset.protocol,
+    thinkingProtocol,
+    supportedEfforts,
     usesMaxCompletionTokens: isOpenAiReasoning,
     omitTemperature: isOpenAiReasoning || isDeepSeekReasoner,
     supportsDeepSeekThinking: isDeepSeekV4Flash,
     requiresReasoningContentEcho: isDeepSeekV4Flash || isDeepSeekReasoner,
     supportsReasoningEffort:
-      isOpenAiReasoning || isDeepSeekV4Flash || (providerId === 'gemini' && isGemini25),
-    supportsDeepSeekFilesApi: isDeepSeekV4Flash,
+      thinkingProtocol === 'reasoning_effort' || thinkingProtocol === 'deepseek_thinking',
+    supportsAnthropicThinking: thinkingProtocol === 'anthropic_thinking',
+    supportsDeepSeekFilesApi: providerId === 'deepseek' && isDeepSeekV4Flash,
+    supportsVision: visionHeuristic || Boolean(preset.supportsVision),
     maxOutputTokens: isDeepSeekV4Flash ? 32768 : preset.maxOutputTokens || 8192,
+    probed: false,
   };
+
+  if (probedOverride && typeof probedOverride === 'object') {
+    const tp = probedOverride.thinkingProtocol || base.thinkingProtocol;
+    const se = Array.isArray(probedOverride.supportedEfforts)
+      ? probedOverride.supportedEfforts
+      : base.supportedEfforts;
+    return {
+      ...base,
+      thinkingProtocol: tp,
+      supportedEfforts: se,
+      usesMaxCompletionTokens:
+        probedOverride.usesMaxCompletionTokens !== undefined
+          ? Boolean(probedOverride.usesMaxCompletionTokens)
+          : base.usesMaxCompletionTokens,
+      omitTemperature:
+        probedOverride.omitTemperature !== undefined
+          ? Boolean(probedOverride.omitTemperature)
+          : base.omitTemperature,
+      supportsDeepSeekThinking: tp === 'deepseek_thinking',
+      requiresReasoningContentEcho:
+        tp === 'deepseek_thinking' ||
+        tp === 'fixed_reasoning' ||
+        Boolean(probedOverride.sawReasoning) ||
+        base.requiresReasoningContentEcho,
+      supportsReasoningEffort: tp === 'reasoning_effort' || tp === 'deepseek_thinking',
+      supportsAnthropicThinking: tp === 'anthropic_thinking',
+      supportsVision:
+        probedOverride.supportsVision !== undefined ? Boolean(probedOverride.supportsVision) : base.supportsVision,
+      probed: true,
+    };
+  }
+
+  return base;
 }

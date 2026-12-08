@@ -1,12 +1,12 @@
 /**
- * Tab 5: Language Switcher (English / 简体中文), Multi-API BYOK Provider Studio,
- * Theme, Match Backup, Offline Database Info, Credits (Valentine / 1531349142@qq.com),
- * and Corvus Belli IP Disclaimer.
+ * Tab 5: Language Switcher (English / 简体中文), Multi-API BYOK Provider Studio
+ * with 1-Click Live Model & Thinking Strength Prober, Theme, Match Backup,
+ * Offline Database Info, Credits (Valentine / 1531349142@qq.com), and Legal Disclaimer.
  */
 
 import { escapeHtml } from './markdown.js';
 import { copyTextWithFeedback } from './onboarding.js';
-import { getLocale, L } from '../i18n/index.js';
+import { getLocale, isZh, L } from '../i18n/index.js';
 import {
   APP_NAME,
   APP_VERSION,
@@ -20,32 +20,174 @@ import {
   REASONING_TIERS,
   switchProviderProfile,
   getActiveProviderConfig,
+  detectModelCapabilities,
   isAiConfigured,
   testProviderConnection,
-  fetchAvailableModels,
+  probeModelThinking,
+  probeProviderModelsAndThinking,
 } from '../ai/provider-client.js';
+
+function formatProbedBadge(caps, probedInfo) {
+  const tp = caps.thinkingProtocol;
+  const eff = caps.supportedEfforts || [];
+  const ms = probedInfo?.latencyMs ? ` · ${probedInfo.latencyMs}ms` : '';
+  const verifiedMark = probedInfo?.ok ? '✓ ' : '';
+
+  if (tp === 'deepseek_thinking') {
+    return {
+      cls: probedInfo?.ok ? 'tag-green' : 'tag-cyan',
+      text: `${verifiedMark}${L(`DeepSeek Thinking (${eff.join('/')})${ms}`, `DeepSeek 思考（${eff.join('/')}）${ms}`)}`,
+    };
+  }
+  if (tp === 'anthropic_thinking') {
+    return {
+      cls: probedInfo?.ok ? 'tag-green' : 'tag-cyan',
+      text: `${verifiedMark}${L(`Extended Thinking (${eff.join('/')})${ms}`, `Claude 扩展思考（${eff.join('/')}）${ms}`)}`,
+    };
+  }
+  if (tp === 'reasoning_effort') {
+    return {
+      cls: probedInfo?.ok ? 'tag-green' : 'tag-cyan',
+      text: `${verifiedMark}${L(`Thinking (${eff.join('/')})${ms}`, `思考强度（${eff.join('/')}）${ms}`)}`,
+    };
+  }
+  if (tp === 'fixed_reasoning') {
+    return {
+      cls: probedInfo?.ok ? 'tag-amber' : 'tag-cyan',
+      text: `${verifiedMark}${L(`Fixed Built-in Thinking${ms}`, `内置固定思考（无需调档）${ms}`)}`,
+    };
+  }
+  return {
+    cls: probedInfo?.ok ? 'tag-green' : '',
+    text: `${verifiedMark}${L(`Standard Chat (no thinking toggle)${ms}`, `标准对话模型（无思考开关）${ms}`)}`,
+  };
+}
 
 export function renderSettingsTab(container, app) {
   const { settings, meta, uiState } = app;
   const cfg = getActiveProviderConfig(settings);
   const preset = cfg.preset;
-  const curEffort = cfg.reasoningEffort === 'high' ? 'high' : 'low';
+  const curEffort = ['none', 'low', 'medium', 'high'].includes(cfg.reasoningEffort) ? cfg.reasoningEffort : 'low';
   const curTheme = app.theme === 'light' ? 'light' : 'dark';
   const curLocale = getLocale();
   const connected = isAiConfigured(settings);
-  const modelOptions = [
-    ...new Set([
-      ...(preset.suggestedModels || []),
-      ...(uiState.fetchedModels || []),
-      cfg.fastModel,
-      cfg.deepModel,
-    ].filter(Boolean)),
-  ];
+
+  // Merge live-fetched models with suggested & configured models (deduplicated)
+  const modelMap = new Map();
+  const addModelDesc = (desc) => {
+    if (!desc?.id) return;
+    if (!modelMap.has(desc.id)) {
+      modelMap.set(desc.id, desc);
+    } else {
+      const prev = modelMap.get(desc.id);
+      modelMap.set(desc.id, {
+        ...prev,
+        ...desc,
+        fromApi: Boolean(prev.fromApi || desc.fromApi),
+      });
+    }
+  };
+  for (const m of cfg.cachedModels || []) {
+    if (typeof m === 'string') {
+      const c = detectModelCapabilities(cfg.provider, m, cfg.probedCaps?.[m]);
+      addModelDesc({ id: m, visionHint: c.supportsVision, thinkingHint: c.thinkingProtocol !== 'none', fromApi: true });
+    } else if (m?.id) {
+      addModelDesc(m);
+    }
+  }
+  for (const id of [...(preset.suggestedModels || []), cfg.fastModel, cfg.deepModel].filter(Boolean)) {
+    const c = detectModelCapabilities(cfg.provider, id, cfg.probedCaps?.[id]);
+    addModelDesc({
+      id,
+      visionHint: c.supportsVision,
+      thinkingHint: c.thinkingProtocol !== 'none',
+      supportedEffortsHint: c.supportedEfforts,
+      fromApi: false,
+    });
+  }
+  const allModelDescs = [...modelMap.values()];
+  const apiModelCount = allModelDescs.filter((m) => m.fromApi).length;
+
+  const fastProbed = cfg.fastModel ? cfg.probedCaps?.[cfg.fastModel] || null : null;
+  const deepProbed = cfg.deepModel ? cfg.probedCaps?.[cfg.deepModel] || null : null;
+  const fastCaps = detectModelCapabilities(cfg.provider, cfg.fastModel, fastProbed);
+  const deepCaps = detectModelCapabilities(cfg.provider, cfg.deepModel, deepProbed);
+  const activeCaps = curEffort === 'high' || curEffort === 'medium' ? deepCaps : fastCaps;
+  const fastBadge = formatProbedBadge(fastCaps, fastProbed);
+  const deepBadge = formatProbedBadge(deepCaps, deepProbed);
+
+  // Determine which effort options are natively supported by the active model (union of fast & deep caps)
+  const combinedSupportedEfforts = new Set([
+    ...(fastCaps.supportedEfforts || []),
+    ...(deepCaps.supportedEfforts || []),
+  ]);
+  const hasAdjustableThinking = combinedSupportedEfforts.size > 0;
+  const tierLabelsZh = {
+    none: '关闭思考（最快 · 零思考 Token）',
+    low: '低 · 极速模式（牌桌秒回）',
+    medium: '中 · 均衡模式（常规暗表推演）',
+    high: '高 · 深度推演 ✦（复杂多区反推）',
+  };
+  const effortOptions = REASONING_TIERS.map((ef) => {
+    const supported = hasAdjustableThinking ? combinedSupportedEfforts.has(ef.id) : ef.id === 'low' || ef.id === 'high';
+    const baseLbl = isZh() ? tierLabelsZh[ef.id] || ef.label : ef.label;
+    const suffix =
+      hasAdjustableThinking && !supported
+        ? L(' (auto-clamped)', '（自动映射）')
+        : !hasAdjustableThinking && (ef.id === 'low' || ef.id === 'high')
+          ? ef.id === 'low'
+            ? L(' → uses Fast Model', ' → 使用快速模型')
+            : L(' → uses Deep Model', ' → 使用深度模型')
+          : '';
+    return { id: ef.id, label: `${baseLbl}${suffix}`, supported };
+  });
 
   const savedProvidersList = PROVIDER_PRESETS.filter((p) => {
     const prof = settings.profiles?.[p.id];
     return p.requiresApiKey ? Boolean(prof?.apiKey?.trim()) : p.id === cfg.provider;
   });
+
+  const pickerOpen = Boolean(uiState.modelPickerOpen);
+  const filterKw = String(uiState.modelFilter || '').trim().toLowerCase();
+
+  const renderPickerListHtml = (kwStr) => {
+    const kw = String(kwStr || '').trim().toLowerCase();
+    const list = allModelDescs.filter((m) => !kw || m.id.toLowerCase().includes(kw));
+    if (!list.length) {
+      return `<div class="muted" style="padding:12px; text-align:center">${L('No models match filter.', '没有匹配的模型。')}</div>`;
+    }
+    return list
+      .slice(0, 80)
+      .map((m) => {
+        const pInfo = cfg.probedCaps?.[m.id] || null;
+        const mCaps = detectModelCapabilities(cfg.provider, m.id, pInfo);
+        const isFast = cfg.fastModel === m.id;
+        const isDeep = cfg.deepModel === m.id;
+        const tBadge = pInfo?.ok
+          ? formatProbedBadge(mCaps, pInfo)
+          : m.thinkingHint || mCaps.thinkingProtocol !== 'none'
+            ? { cls: 'tag-cyan', text: L('🧠 Thinking', '🧠 思考') }
+            : null;
+        return `
+          <div class="model-picker-row">
+            <div class="model-picker-meta">
+              <div class="model-picker-id">${escapeHtml(m.id)}</div>
+              <div class="tag-row" style="margin-top:3px">
+                ${m.fromApi ? `<span class="tag tag-green">${L('Live API', '实测可用')}</span>` : `<span class="tag">${L('Preset', '预设')}</span>`}
+                ${tBadge ? `<span class="tag ${tBadge.cls}">${escapeHtml(tBadge.text)}</span>` : ''}
+                ${m.visionHint || mCaps.supportsVision ? `<span class="tag">${L('👁 Vision', '👁 识图')}</span>` : ''}
+              </div>
+            </div>
+            <div class="model-picker-actions">
+              <button type="button" class="btn btn-xs ${isFast ? 'btn-primary' : ''}" data-pick-fast="${escapeHtml(m.id)}">${L('Fast', '快速')}</button>
+              <button type="button" class="btn btn-xs ${isDeep ? 'btn-tinted' : ''}" data-pick-deep="${escapeHtml(m.id)}">${L('Deep', '深度')}</button>
+              <button type="button" class="btn btn-xs btn-ghost" data-probe-one="${escapeHtml(m.id)}" title="${L('Live-probe thinking support on this model', '单测此模型的思考协议与延迟')}">${L('Probe', '测思考')}</button>
+            </div>
+          </div>
+        `;
+      })
+      .join('');
+  };
 
   container.innerHTML = `
     <div class="card card-tight">
@@ -108,35 +250,87 @@ export function renderSettingsTab(container, app) {
           <button id="btn-toggle-key" type="button" class="btn btn-sm">${uiState.showKey ? L('Hide', '隐藏') : L('Show', '显示')}</button>
         </div>
 
-        <div class="grid-2" style="margin-top:4px">
+        <div class="row" style="margin-top:10px">
+          <button id="btn-probe-all" type="button" class="btn btn-tinted" style="flex:1">
+            ${L('🔍 Probe Available Models & Thinking', '🔍 一键探测可用模型与思考强度')}
+          </button>
+          <button id="btn-toggle-picker" type="button" class="btn btn-sm">
+            ${pickerOpen ? L('Hide List', '收起列表') : L(`Models (${allModelDescs.length})`, `选模型 (${allModelDescs.length})`)}
+          </button>
+        </div>
+        ${
+          uiState.probeStatus
+            ? `<div class="muted" style="margin-top:6px; font-size:12px">⏳ ${escapeHtml(uiState.probeStatus)}</div>`
+            : ''
+        }
+
+        ${
+          pickerOpen
+            ? `<div class="model-picker-box">
+                <div class="model-picker-head">
+                  <input id="inp-model-filter" class="input" style="padding:6px 9px; font-size:12.5px" placeholder="${L(`Filter ${allModelDescs.length} models (${apiModelCount} live from API)...`, `筛选 ${allModelDescs.length} 个模型（${apiModelCount} 个接口实时返回）...`)}" value="${escapeHtml(uiState.modelFilter || '')}" />
+                </div>
+                <div id="model-picker-list" class="model-picker-list">
+                  ${renderPickerListHtml(filterKw)}
+                </div>
+              </div>`
+            : ''
+        }
+
+        <div class="grid-2" style="margin-top:8px">
           <div>
             <div class="section-label">${L('Fast Model (Quick / Align)', '快速模型（日常/对齐）')}</div>
-            <input id="inp-fast-model" list="provider-model-datalist" class="input" placeholder="e.g. gemini-2.5-flash" value="${escapeHtml(cfg.fastModel)}" />
+            <input id="inp-fast-model" class="input" placeholder="e.g. gemini-2.5-flash" value="${escapeHtml(cfg.fastModel)}" />
           </div>
           <div>
             <div class="section-label">${L('Deep Model (✦ Complex)', '深度模型（✦ 复杂推演）')}</div>
-            <input id="inp-deep-model" list="provider-model-datalist" class="input" placeholder="e.g. gemini-2.5-pro" value="${escapeHtml(cfg.deepModel)}" />
+            <input id="inp-deep-model" class="input" placeholder="e.g. gemini-2.5-pro" value="${escapeHtml(cfg.deepModel)}" />
           </div>
         </div>
-        <datalist id="provider-model-datalist">
-          ${modelOptions.map((m) => `<option value="${escapeHtml(m)}"></option>`).join('')}
-        </datalist>
 
-        <div class="section-label">${L('Default Reasoning Mode (click top-right pill to toggle anytime)', '默认思考档位（点击右上角状态胶囊可随时秒切）')}</div>
+        <div class="probe-cap-strip">
+          <div class="probe-cap-line">
+            <strong style="color:var(--text-strong)">${L('Fast:', '快速：')}</strong>
+            <code>${escapeHtml(cfg.fastModel || '-')}</code>
+            <span class="tag ${fastBadge.cls}">${escapeHtml(fastBadge.text)}</span>
+          </div>
+          ${
+            cfg.deepModel && cfg.deepModel !== cfg.fastModel
+              ? `<div class="probe-cap-line">
+                  <strong style="color:var(--text-strong)">${L('Deep:', '深度：')}</strong>
+                  <code>${escapeHtml(cfg.deepModel)}</code>
+                  <span class="tag ${deepBadge.cls}">${escapeHtml(deepBadge.text)}</span>
+                </div>`
+              : ''
+          }
+          ${
+            !fastProbed && !deepProbed
+              ? `<div class="muted" style="font-size:11px">${L('Tip: Click "Probe Available Models & Thinking" above to live-verify real models & thinking parameters on your endpoint.', '提示：点击上方「一键探测可用模型与思考强度」可实时验证接口可用模型及真实支持的思考档位，防止参数 400 报错。')}</div>`
+              : ''
+          }
+        </div>
+
+        <div class="section-label">${L('Thinking Intensity / Reasoning Mode (tap top-right pill to toggle)', '思考强度 / 推演档位（点击右上角胶囊可随时切换）')}</div>
         <select id="sel-effort" class="select">
-          ${REASONING_TIERS.map(
-            (ef) => `<option value="${ef.id}" ${curEffort === ef.id ? 'selected' : ''}>${escapeHtml(ef.label)}</option>`
-          ).join('')}
+          ${effortOptions
+            .map(
+              (ef) => `<option value="${ef.id}" ${curEffort === ef.id ? 'selected' : ''}>${escapeHtml(ef.label)}</option>`
+            )
+            .join('')}
         </select>
+        ${
+          activeCaps.probed && activeCaps.thinkingProtocol === 'none'
+            ? `<div class="muted" style="margin-top:4px; font-size:11.5px">${L('Probed: active model is a standard chat model — thinking parameters will be omitted automatically.', '实测结果：当前模型为普通对话模型，发请求时将自动省略 thinking / reasoning_effort 参数。')}</div>`
+            : activeCaps.probed && activeCaps.thinkingProtocol === 'fixed_reasoning'
+              ? `<div class="muted" style="margin-top:4px; font-size:11.5px">${L('Probed: active model has fixed built-in reasoning — always thinks automatically without an effort parameter.', '实测结果：当前模型为固定内置思考模型（如 DeepSeek Reasoner），无需额外强度参数。')}</div>`
+              : ''
+        }
 
         <details style="margin-top:10px" ${cfg.provider === 'custom' || cfg.provider === 'ollama' ? 'open' : ''}>
-          <summary>${L('Advanced Endpoint, Models & Security Options', '高级接口地址、拉取模型与安全选项')}</summary>
+          <summary>${L('Advanced Endpoint & Security Options', '高级接口地址与安全选项')}</summary>
           <div style="margin-top:8px">
             <div class="section-label" style="margin-top:0">${L('Base URL', '接口 Base URL')}</div>
-            <div class="row">
-              <input id="inp-base-url" class="input" placeholder="https://api.openai.com/v1" value="${escapeHtml(cfg.baseUrl)}" />
-              <button id="btn-fetch-models" type="button" class="btn btn-sm" title="${L('Query GET /models from this provider', '拉取该接口支持的模型列表')}">${L('Fetch Models', '拉取模型')}</button>
-            </div>
+            <input id="inp-base-url" class="input" placeholder="https://api.openai.com/v1" value="${escapeHtml(cfg.baseUrl)}" />
             <label class="row" style="margin-top:10px; font-size:13px; color:var(--text-secondary); cursor:pointer">
               <input id="chk-vision" type="checkbox" ${cfg.supportsVision ? 'checked' : ''} />
               <span>${L('Model supports Vision (enable screenshot & scanned-PDF import)', '模型支持视觉识图（启用截图与扫描版 PDF 导入）')}</span>
@@ -259,12 +453,125 @@ export function renderSettingsTab(container, app) {
     settings.fastModel = prof.fastModel;
     settings.deepModel = prof.deepModel;
     settings.supportsVision = prof.supportsVision;
-    settings.reasoningEffort = container.querySelector('#sel-effort')?.value === 'high' ? 'high' : 'low';
+    const effVal = container.querySelector('#sel-effort')?.value;
+    settings.reasoningEffort = ['none', 'low', 'medium', 'high'].includes(effVal) ? effVal : 'low';
     settings.redTeamAudit = container.querySelector('#chk-red-team')?.checked !== false;
     settings.storageMode = container.querySelector('#chk-session-only')?.checked ? 'session' : 'local';
     app.saveSettings();
     app.updateTopbar();
   };
+
+  const bindPickerRowActions = (root) => {
+    root.querySelectorAll('[data-pick-fast]').forEach((b) => {
+      b.addEventListener('click', () => {
+        saveFromInputs();
+        const mid = b.dataset.pickFast;
+        const pid = cfg.provider;
+        settings.profiles[pid].fastModel = mid;
+        settings.fastModel = mid;
+        app.saveSettings();
+        app.updateTopbar();
+        app.toast(L(`Fast Model set to ${mid}`, `已将快速模型设为 ${mid}`));
+        app.render();
+      });
+    });
+
+    root.querySelectorAll('[data-pick-deep]').forEach((b) => {
+      b.addEventListener('click', () => {
+        saveFromInputs();
+        const mid = b.dataset.pickDeep;
+        const pid = cfg.provider;
+        settings.profiles[pid].deepModel = mid;
+        settings.deepModel = mid;
+        app.saveSettings();
+        app.updateTopbar();
+        app.toast(L(`Deep Model set to ${mid}`, `已将深度模型设为 ${mid}`));
+        app.render();
+      });
+    });
+
+    root.querySelectorAll('[data-probe-one]').forEach((b) => {
+      b.addEventListener('click', async () => {
+        saveFromInputs();
+        const mid = b.dataset.probeOne;
+        b.disabled = true;
+        b.textContent = '...';
+        try {
+          const res = await probeModelThinking(app.settings, mid);
+          const pid = cfg.provider;
+          settings.profiles[pid].probedCaps = {
+            ...(settings.profiles[pid].probedCaps || {}),
+            [mid]: res,
+          };
+          app.saveSettings();
+          app.toast(L(`Probed ${mid}: ${res.note}`, `已测出 ${mid}：${res.note}`));
+          app.render();
+        } catch (err) {
+          app.toast(err.message);
+          b.disabled = false;
+          b.textContent = L('Probe', '测思考');
+        }
+      });
+    });
+  };
+
+  const pickerListEl = container.querySelector('#model-picker-list');
+  if (pickerListEl) bindPickerRowActions(pickerListEl);
+
+  container.querySelector('#inp-model-filter')?.addEventListener('input', (e) => {
+    uiState.modelFilter = e.target.value;
+    if (pickerListEl) {
+      pickerListEl.innerHTML = renderPickerListHtml(e.target.value);
+      bindPickerRowActions(pickerListEl);
+    }
+  });
+
+  container.querySelector('#btn-toggle-picker')?.addEventListener('click', () => {
+    saveFromInputs();
+    uiState.modelPickerOpen = !uiState.modelPickerOpen;
+    app.render();
+  });
+
+  container.querySelector('#btn-probe-all')?.addEventListener('click', async (ev) => {
+    saveFromInputs();
+    const btn = ev.currentTarget;
+    btn.disabled = true;
+    uiState.probeStatus = L('Fetching available models & probing thinking...', '正在拉取可用模型并实测思考强度...');
+    app.render();
+    try {
+      const res = await probeProviderModelsAndThinking(app.settings, {
+        onProgress: (msg) => {
+          uiState.probeStatus = msg;
+        },
+      });
+      const pid = cfg.provider;
+      settings.profiles[pid].cachedModels = res.models;
+      settings.profiles[pid].probedCaps = res.probedCaps;
+      if (!settings.profiles[pid].fastModel && res.recommendedFast) {
+        settings.profiles[pid].fastModel = res.recommendedFast;
+        settings.fastModel = res.recommendedFast;
+      }
+      if (!settings.profiles[pid].deepModel && res.recommendedDeep) {
+        settings.profiles[pid].deepModel = res.recommendedDeep;
+        settings.deepModel = res.recommendedDeep;
+      }
+      app.saveSettings();
+      uiState.probeStatus = '';
+      uiState.modelPickerOpen = true;
+      const probedCnt = Object.keys(res.probedCaps || {}).length;
+      app.toast(
+        L(
+          `Found ${res.models.length} models (${res.modelsFromApi ? 'live API' : 'preset'}) & verified thinking on ${probedCnt} model(s)!`,
+          `探测完成：发现 ${res.models.length} 个模型（${res.modelsFromApi ? '接口实时返回' : '预设兜底'}），并实测了 ${probedCnt} 个模型的思考强度！`
+        )
+      );
+      app.render();
+    } catch (err) {
+      uiState.probeStatus = '';
+      app.toast(err.message);
+      app.render();
+    }
+  });
 
   container.querySelectorAll('[data-set-locale]').forEach((btn) => {
     btn.addEventListener('click', async () => {
@@ -279,7 +586,9 @@ export function renderSettingsTab(container, app) {
   container.querySelector('#sel-provider')?.addEventListener('change', (e) => {
     saveFromInputs();
     app.settings = switchProviderProfile(app.settings, e.target.value);
-    uiState.fetchedModels = [];
+    uiState.modelFilter = '';
+    uiState.modelPickerOpen = false;
+    uiState.probeStatus = '';
     app.saveSettings();
     app.updateTopbar();
     app.render();
@@ -289,7 +598,9 @@ export function renderSettingsTab(container, app) {
     b.addEventListener('click', () => {
       saveFromInputs();
       app.settings = switchProviderProfile(app.settings, b.dataset.quickProvider);
-      uiState.fetchedModels = [];
+      uiState.modelFilter = '';
+      uiState.modelPickerOpen = false;
+      uiState.probeStatus = '';
       app.saveSettings();
       app.updateTopbar();
       app.render();
@@ -307,23 +618,6 @@ export function renderSettingsTab(container, app) {
     saveFromInputs();
     uiState.showKey = !uiState.showKey;
     app.render();
-  });
-
-  container.querySelector('#btn-fetch-models')?.addEventListener('click', async (ev) => {
-    saveFromInputs();
-    const btn = ev.currentTarget;
-    btn.disabled = true;
-    btn.textContent = L('Loading...', '拉取中...');
-    try {
-      const models = await fetchAvailableModels(app.settings);
-      uiState.fetchedModels = models;
-      app.toast(L(`Loaded ${models.length} models into autocomplete list.`, `已拉取 ${models.length} 个可用模型到下拉候选。`));
-      app.render();
-    } catch (err) {
-      app.toast(L(`Model list fetch failed: ${err.message}`, `模型列表拉取失败：${err.message}`));
-      btn.disabled = false;
-      btn.textContent = L('Fetch Models', '拉取模型');
-    }
   });
 
   container.querySelector('#btn-save-settings')?.addEventListener('click', () => {

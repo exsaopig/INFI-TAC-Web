@@ -5,7 +5,7 @@
  *   so first-time web visitors enjoy instant sub-second page load!
  * - Never intercepts external AI API or Infinity Wiki requests.
  */
-const CACHE_NAME = 'infi-tac-global-v2.1.0';
+const CACHE_NAME = 'infi-tac-global-v2.2.0';
 
 const CORE_ASSETS = [
   './',
