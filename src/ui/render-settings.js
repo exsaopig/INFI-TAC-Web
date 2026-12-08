@@ -231,11 +231,11 @@ export function renderSettingsTab(container, app) {
 
         ${
           preset.keyPortalUrl
-            ? `<div class="row" style="margin-bottom:10px">
-                <button id="btn-open-portal" type="button" class="btn-link-cta" style="flex:1">
-                  ${L(`Open ${escapeHtml(preset.shortName)} API Key Console ↗`, `前往 ${escapeHtml(preset.shortName)} 获取 API Key ↗`)}
+            ? `<div class="row-wrap" style="margin-bottom:10px; gap:6px">
+                <button id="btn-open-portal" type="button" class="btn-link-cta" style="flex:1 1 190px; min-width:0">
+                  ${L(`${escapeHtml(preset.shortName)} API Console ↗`, `前往 ${escapeHtml(preset.shortName)} 获取 Key ↗`)}
                 </button>
-                <button id="btn-copy-portal" type="button" class="btn btn-sm">${L('Copy URL', '复制网址')}</button>
+                <button id="btn-copy-portal" type="button" class="btn btn-sm" style="flex-shrink:0">${L('Copy URL', '复制网址')}</button>
               </div>`
             : ''
         }
@@ -250,11 +250,11 @@ export function renderSettingsTab(container, app) {
           <button id="btn-toggle-key" type="button" class="btn btn-sm">${uiState.showKey ? L('Hide', '隐藏') : L('Show', '显示')}</button>
         </div>
 
-        <div class="row" style="margin-top:10px">
-          <button id="btn-probe-all" type="button" class="btn btn-tinted" style="flex:1">
-            ${L('🔍 Probe Available Models & Thinking', '🔍 一键探测可用模型与思考强度')}
+        <div class="row-wrap" style="margin-top:10px; gap:6px">
+          <button id="btn-probe-all" type="button" class="btn btn-tinted" style="flex:1 1 200px; min-width:0">
+            ${L('🔍 Probe Models & Thinking', '🔍 一键探测模型与思考强度')}
           </button>
-          <button id="btn-toggle-picker" type="button" class="btn btn-sm">
+          <button id="btn-toggle-picker" type="button" class="btn btn-sm" style="flex-shrink:0">
             ${pickerOpen ? L('Hide List', '收起列表') : L(`Models (${allModelDescs.length})`, `选模型 (${allModelDescs.length})`)}
           </button>
         </div>
@@ -441,22 +441,23 @@ export function renderSettingsTab(container, app) {
 
   const saveFromInputs = () => {
     const pid = cfg.provider;
-    const prof = settings.profiles[pid] || {};
+    const s = app.settings;
+    const prof = { ...(s.profiles?.[pid] || {}) };
     prof.apiKey = (container.querySelector('#inp-api-key')?.value ?? '').trim();
     prof.fastModel = (container.querySelector('#inp-fast-model')?.value ?? '').trim() || preset.fastModel;
     prof.deepModel = (container.querySelector('#inp-deep-model')?.value ?? '').trim() || prof.fastModel;
     prof.baseUrl = (container.querySelector('#inp-base-url')?.value ?? '').trim() || preset.baseUrl;
     prof.supportsVision = Boolean(container.querySelector('#chk-vision')?.checked);
-    settings.profiles[pid] = prof;
-    settings.apiKey = prof.apiKey;
-    settings.baseUrl = prof.baseUrl;
-    settings.fastModel = prof.fastModel;
-    settings.deepModel = prof.deepModel;
-    settings.supportsVision = prof.supportsVision;
+    s.profiles = { ...(s.profiles || {}), [pid]: prof };
+    s.apiKey = prof.apiKey;
+    s.baseUrl = prof.baseUrl;
+    s.fastModel = prof.fastModel;
+    s.deepModel = prof.deepModel;
+    s.supportsVision = prof.supportsVision;
     const effVal = container.querySelector('#sel-effort')?.value;
-    settings.reasoningEffort = ['none', 'low', 'medium', 'high'].includes(effVal) ? effVal : 'low';
-    settings.redTeamAudit = container.querySelector('#chk-red-team')?.checked !== false;
-    settings.storageMode = container.querySelector('#chk-session-only')?.checked ? 'session' : 'local';
+    s.reasoningEffort = ['none', 'low', 'medium', 'high'].includes(effVal) ? effVal : 'low';
+    s.redTeamAudit = container.querySelector('#chk-red-team')?.checked !== false;
+    s.storageMode = container.querySelector('#chk-session-only')?.checked ? 'session' : 'local';
     app.saveSettings();
     app.updateTopbar();
   };
@@ -467,8 +468,8 @@ export function renderSettingsTab(container, app) {
         saveFromInputs();
         const mid = b.dataset.pickFast;
         const pid = cfg.provider;
-        settings.profiles[pid].fastModel = mid;
-        settings.fastModel = mid;
+        app.settings.profiles[pid].fastModel = mid;
+        app.settings.fastModel = mid;
         app.saveSettings();
         app.updateTopbar();
         app.toast(L(`Fast Model set to ${mid}`, `已将快速模型设为 ${mid}`));
@@ -481,8 +482,8 @@ export function renderSettingsTab(container, app) {
         saveFromInputs();
         const mid = b.dataset.pickDeep;
         const pid = cfg.provider;
-        settings.profiles[pid].deepModel = mid;
-        settings.deepModel = mid;
+        app.settings.profiles[pid].deepModel = mid;
+        app.settings.deepModel = mid;
         app.saveSettings();
         app.updateTopbar();
         app.toast(L(`Deep Model set to ${mid}`, `已将深度模型设为 ${mid}`));
@@ -499,8 +500,8 @@ export function renderSettingsTab(container, app) {
         try {
           const res = await probeModelThinking(app.settings, mid);
           const pid = cfg.provider;
-          settings.profiles[pid].probedCaps = {
-            ...(settings.profiles[pid].probedCaps || {}),
+          app.settings.profiles[pid].probedCaps = {
+            ...(app.settings.profiles[pid].probedCaps || {}),
             [mid]: res,
           };
           app.saveSettings();
@@ -545,15 +546,15 @@ export function renderSettingsTab(container, app) {
         },
       });
       const pid = cfg.provider;
-      settings.profiles[pid].cachedModels = res.models;
-      settings.profiles[pid].probedCaps = res.probedCaps;
-      if (!settings.profiles[pid].fastModel && res.recommendedFast) {
-        settings.profiles[pid].fastModel = res.recommendedFast;
-        settings.fastModel = res.recommendedFast;
+      app.settings.profiles[pid].cachedModels = res.models;
+      app.settings.profiles[pid].probedCaps = res.probedCaps;
+      if (!app.settings.profiles[pid].fastModel && res.recommendedFast) {
+        app.settings.profiles[pid].fastModel = res.recommendedFast;
+        app.settings.fastModel = res.recommendedFast;
       }
-      if (!settings.profiles[pid].deepModel && res.recommendedDeep) {
-        settings.profiles[pid].deepModel = res.recommendedDeep;
-        settings.deepModel = res.recommendedDeep;
+      if (!app.settings.profiles[pid].deepModel && res.recommendedDeep) {
+        app.settings.profiles[pid].deepModel = res.recommendedDeep;
+        app.settings.deepModel = res.recommendedDeep;
       }
       app.saveSettings();
       uiState.probeStatus = '';
