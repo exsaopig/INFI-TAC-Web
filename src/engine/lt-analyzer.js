@@ -9,6 +9,7 @@ import {
   computeBudgetSnapshot,
   isOpenSignatureCompatible,
   getOptionAvaRemaining,
+  buildSimulatedCourtesyList,
 } from './match-state.js';
 
 export { isOpenSignatureCompatible };
@@ -22,7 +23,7 @@ export function analyzeLieutenants(
   list,
   factionData,
   revealed = [],
-  { simulateCourtesy = false, observedOrders = null } = {}
+  { simulateCourtesy = false, stripPrivateUnits = false, observedOrders = null } = {}
 ) {
   if (!list || !factionData) {
     return {
@@ -34,10 +35,16 @@ export function analyzeLieutenants(
       hiddenCandidates: [],
       commandAlerts: [],
       summaryPoints: [],
+      simulatedCourtesyMeta: null,
     };
   }
 
-  const budget = computeBudgetSnapshot(list, revealed, factionData, observedOrders);
+  const shouldStripToCourtesy =
+    simulateCourtesy &&
+    (stripPrivateUnits || list.listType === 'full' || list.sourceType === 'army_code');
+  const effectiveList = shouldStripToCourtesy ? buildSimulatedCourtesyList(list) : list;
+
+  const budget = computeBudgetSnapshot(effectiveList, revealed, factionData, observedOrders);
   const allOptions = flattenFactionOptions(factionData, {
     includeMercs: false,
     includeSpecOps: false,
@@ -51,7 +58,7 @@ export function analyzeLieutenants(
     optsByUnit.get(o.unitId).push(o);
   }
 
-  const visibleEntries = (list.entries || []).filter((e) => !e.isPeripheralCompanion);
+  const visibleEntries = (effectiveList.entries || []).filter((e) => !e.isPeripheralCompanion);
 
   // If this is a full list and not simulating courtesy, note explicit Lt
   const explicitLtEntry = !simulateCourtesy
@@ -568,6 +575,7 @@ export function analyzeLieutenants(
   return {
     status: 'ok',
     simulateCourtesy,
+    simulatedCourtesyMeta: effectiveList.simulatedCourtesyMeta || null,
     budget,
     explicitLt: explicitLtEntry
       ? { unitName: explicitLtEntry.unitName, pts: explicitLtEntry.pts, swc: explicitLtEntry.swc }

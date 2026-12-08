@@ -11,7 +11,7 @@
 
 Built for mobile table-side play (iOS / Android PWA), iPad tournaments, and desktop / Tabletop Simulator (TTS) split-view prep.
 
-> **Core Philosophy:** Zero AI fluff. All budget math, weapon-verified Lieutenant deduction, AVA limits, and Camo / Minelayer / Decoy / HoloMask / Airborne possibilities are calculated deterministically against all **46 official N5.3 factions** locally in your browser — with **zero account, zero server, and zero API key required**.
+> **Core Philosophy:** Zero AI fluff. All budget math, loadout-based Lieutenant deduction, AVA limits, and Camo / Minelayer / Decoy / HoloMask / Airborne possibilities are calculated deterministically against all **45 playable N5.3 vanilla factions & sectorials** locally in your browser — with **zero account, zero server, and zero API key required**.
 
 ---
 
@@ -65,8 +65,8 @@ node --test tests/*.test.mjs
 # Serve locally on http://localhost:8088
 python -m http.server 8088 --bind 0.0.0.0
 
-# Sync updated 46-faction datasets from sibling `../infi` repo
-python scripts/sync_factions.py
+# Rebuild all 45 playable army datasets directly from Corvus Belli's public Army N5 data
+python scripts/build_dataset.py --sync-live
 ```
 
 ---

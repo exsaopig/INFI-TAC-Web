@@ -123,6 +123,148 @@ export function isDeploymentPhaseCombatJump(flags, unitId = null) {
   return Boolean(flags.combatJump && !flags.seedEmbryo && (unitId === 595 || unitId === 527));
 }
 
+const PRIVATE_COURTESY_SKILL_RE = /\b(lieutenant|chain of command|counterintelligence|holomask)\b/i;
+
+/**
+ * Returns the N5.3 Private Information reason if a trooper is omitted from an official
+ * Infinity Army Courtesy List (Camo, Hidden Deployment, Impersonation, Airborne Deployment,
+ * Seed-Embryo, or HoloMask disguised identity). Returns null for openly visible models.
+ */
+export function getCourtesyHideReason(entry) {
+  if (!entry || entry.isPeripheralCompanion) return null;
+  const f = entry.flags || {};
+  if (f.hiddenDeploy) return 'Hidden Deployment';
+  if (f.combatJump) {
+    return isDeploymentPhaseCombatJump(f, entry.unitId) ? 'Deployment-Phase Combat Jump' : 'Combat Jump';
+  }
+  if (f.parachutist) return 'Parachutist';
+  if (f.impersonation) return 'Impersonation';
+  if (f.camo) return 'Camouflage';
+  if (f.seedEmbryo) return 'Seed-Embryo';
+  if (f.holomask) return 'HoloMask';
+  return null;
+}
+
+/**
+ * Converts a full roster (e.g. Army Code or full Infinity Army export) into a realistic
+ * N5.3 Courtesy List simulation for Self-Audit mode:
+ *  - Omits private-deployment troopers (Camo, HD, Impersonation, AD, Seed-Embryo, HoloMask)
+ *  - Strips Lieutenant / CoC / Counterintelligence / HoloMask private tags & skills
+ *  - Strips exact PTS / SWC so open-weapon Courtesy bounds are computed identically to an opponent
+ *  - Computes realistic Turn-1 on-table Order Pool totals per Combat Group (excluding off-table HD & Active-Turn AD)
+ */
+export function buildSimulatedCourtesyList(list) {
+  if (!list) return list;
+
+  const strippedUnits = [];
+  const hiddenUnitGroupKeys = new Set();
+  const visibleEntries = [];
+  const onTableOrdersByGroup = new Map();
+  const seenGJumper = new Set();
+
+  for (const e of list.entries || []) {
+    const gno = e.groupNo || 1;
+    const f = e.flags || {};
+    const isNonOrderPeripheral = Boolean(
+      e.isPeripheralCompanion ||
+      f.generatesOrder === false ||
+      (f.peripheral && f.peripheralType != null)
+    );
+    const isDupGJumper = Boolean(f.gJumper && e.unitId != null && seenGJumper.has(e.unitId));
+    if (f.gJumper && e.unitId != null && !e.isPeripheralCompanion) {
+      seenGJumper.add(e.unitId);
+    }
+
+    // Off-table units (Hidden Deployment, Active-Turn Combat Jump, Parachutist) do NOT generate T1 table orders.
+    const isOffTableAtStart = Boolean(
+      f.hiddenDeploy ||
+      f.parachutist ||
+      (f.combatJump && !isDeploymentPhaseCombatJump(f, e.unitId))
+    );
+    if (!isNonOrderPeripheral && !isDupGJumper && !isOffTableAtStart) {
+      onTableOrdersByGroup.set(gno, (onTableOrdersByGroup.get(gno) || 0) + 1);
+    }
+
+    if (e.isPeripheralCompanion) {
+      if (e.unitId != null && hiddenUnitGroupKeys.has(`${e.unitId}:${gno}`)) {
+        continue;
+      }
+      visibleEntries.push({
+        ...e,
+        isRevealedLt: false,
+        ptsVisibleInSource: false,
+      });
+      continue;
+    }
+
+    const hideReason = getCourtesyHideReason(e);
+    if (hideReason) {
+      if (e.unitId != null) hiddenUnitGroupKeys.add(`${e.unitId}:${gno}`);
+      strippedUnits.push({
+        unitId: e.unitId ?? null,
+        unitName: e.unitName,
+        groupNo: gno,
+        reason: hideReason,
+        pts: e.pts || 0,
+        swc: e.swc || 0,
+        isLt: Boolean(e.isRevealedLt || f.lt),
+        offTableAtStart: isOffTableAtStart,
+      });
+      continue;
+    }
+
+    visibleEntries.push({
+      ...e,
+      isRevealedLt: false,
+      ptsVisibleInSource: false,
+      optionAmbiguous: true,
+      skills: (e.skills || []).filter((s) => !PRIVATE_COURTESY_SKILL_RE.test(String(s || ''))),
+      flags: e.flags
+        ? {
+            ...e.flags,
+            lt: false,
+            ltExtra: null,
+            coc: false,
+            counterintel: false,
+            holomask: false,
+          }
+        : null,
+    });
+  }
+
+  const groupNos = new Set([
+    ...(list.combatGroups || []).map((g) => g.groupNo),
+    ...(list.entries || []).map((e) => e.groupNo || 1),
+  ]);
+  const sortedGroupNos = [...groupNos].sort((a, b) => a - b);
+  const existingGroupMap = new Map((list.combatGroups || []).map((g) => [g.groupNo, g]));
+
+  const combatGroups = sortedGroupNos.map((gno) => {
+    const prev = existingGroupMap.get(gno) || { groupNo: gno };
+    const visInGroup = visibleEntries.filter((e) => !e.isPeripheralCompanion && (e.groupNo || 1) === gno).length;
+    const onTableOrders = onTableOrdersByGroup.get(gno) ?? visInGroup;
+    return {
+      ...prev,
+      groupNo: gno,
+      declaredOrderTotal: onTableOrders,
+      visibleCount: visInGroup,
+    };
+  });
+
+  return {
+    ...list,
+    listType: 'courtesy',
+    combatGroups,
+    entries: visibleEntries,
+    simulatedCourtesyMeta: {
+      strippedUnits,
+      strippedCount: strippedUnits.length,
+      originalEntryCount: (list.entries || []).filter((e) => !e.isPeripheralCompanion).length,
+      visibleEntryCount: visibleEntries.filter((e) => !e.isPeripheralCompanion).length,
+    },
+  };
+}
+
 /**
  * True if a companion Proxy of this G: Jumper unit (e.g. Proxy Mk.1/4/5) is already
  * visible on the Courtesy List or revealed mid-game (meaning an additional hidden Proxy

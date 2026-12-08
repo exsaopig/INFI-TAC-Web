@@ -385,6 +385,7 @@ export async function renderIntelTab(container, app) {
     viewMode === 'enemy' ? state.enemyRevealed : [],
     {
       simulateCourtesy: viewMode === 'self_audit' || targetList.listType === 'courtesy',
+      stripPrivateUnits: viewMode === 'self_audit',
       observedOrders: obsOrders,
     }
   );
@@ -816,10 +817,27 @@ export async function renderIntelTab(container, app) {
       `
       : '';
 
+  const selfAuditMeta = analysis.simulatedCourtesyMeta;
+  const selfAuditHiddenSummary = selfAuditMeta?.strippedCount
+    ? selfAuditMeta.strippedUnits
+        .map((u) => `${escapeHtml(u.unitName)} (${escapeHtml(u.reason)})`)
+        .join(', ')
+    : '';
+
   const overviewHtml = `
     ${
       viewMode === 'self_audit'
-        ? `<div class="alert alert-info" style="margin-bottom:12px"><strong>${L('Opponent Perspective Simulation:', '对手视角暗表自查：')}</strong> ${L('Your Lieutenant tags are masked to show exactly what an opponent can deduce from your Courtesy List.', '已隐去你的尉官标记，还原对手看你暗表时能直接反推的破绽。')}</div>`
+        ? `<div class="alert alert-info" style="margin-bottom:12px"><strong>${L('Opponent Perspective Simulation:', '对手视角暗表自查：')}</strong> ${
+            selfAuditMeta?.strippedCount
+              ? L(
+                  `Omitted ${selfAuditMeta.strippedCount} private/marker/AD unit(s) (${selfAuditHiddenSummary}), masked Lieutenant/CoC/CI tags, and stripped exact PTS/SWC to show what an opponent can actually deduce from your Courtesy List.`,
+                  `已按 N5.3 暗表规则隐藏 ${selfAuditMeta.strippedCount} 个暗面/标记/空降单位（${selfAuditHiddenSummary}），并抹去尉官/CoC/反情报标签与精确分值，还原对手视角的真实可推演信息。`
+                )
+              : L(
+                  'All troopers appear openly on your Courtesy List; masked Lieutenant/CoC/CI tags and stripped exact PTS/SWC to show what an opponent can deduce.',
+                  '本表全部单位均在明面出场；已隐去尉官/CoC/反情报标签与精确分值，还原对手看你暗表时能直接反推的破绽。'
+                )
+          }</div>`
         : ''
     }
 
@@ -1015,7 +1033,10 @@ export async function renderIntelTab(container, app) {
     })
   );
 
-  container.querySelector('#btn-intel-to-query')?.addEventListener('click', () => app.switchTab('query'));
+  container.querySelector('#btn-intel-to-query')?.addEventListener('click', () => {
+    uiState.querySubTab = 'filter';
+    app.switchTab('query');
+  });
 
   container.querySelector('#btn-toggle-orders')?.addEventListener('click', () => {
     uiState.ordersDrawerOpen = !uiState.ordersDrawerOpen;

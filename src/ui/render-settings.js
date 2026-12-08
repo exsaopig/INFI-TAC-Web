@@ -398,7 +398,7 @@ export function renderSettingsTab(container, app) {
           <div class="text-body">
             • ${L('Edition', '规则版本')}: <strong style="color:var(--text-strong)">${escapeHtml(meta?.edition || 'Infinity N5.3 + ITS Season 18')}</strong><br>
             • ${L('Synced Date', '同步日期')}: <strong style="color:var(--text-strong)">${escapeHtml(meta?.dataDate || '2026-12-08')}</strong> (${L('all 20 ITS18 missions included', '含 ITS18 全 20 任务')})<br>
-            • ${L('Factions / Sectorials', '覆盖阵营 / 分队')}: <strong style="color:var(--text-strong)">${meta?.factions?.length || 46}</strong> (${L('lazy-loaded & PWA-cached for zero-signal tournament halls', '按需加载并支持 PWA 离线缓存')})<br>
+            • ${L('Factions / Sectorials', '覆盖阵营 / 分队')}: <strong style="color:var(--text-strong)">${meta?.factions?.length || 45}</strong> (${L('lazy-loaded & PWA-cached for zero-signal tournament halls', '按需加载并支持 PWA 离线缓存')})<br>
             • ${L('Install PWA', '安装到桌面')}: ${L('iOS Safari → Share → Add to Home Screen · Chrome/Edge → Install App', 'iOS Safari → 分享 → 添加到主屏幕 · Chrome/Edge → 安装应用')}
           </div>
         </div>

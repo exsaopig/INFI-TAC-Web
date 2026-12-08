@@ -25,11 +25,13 @@ import {
 } from '../src/ai/anthropic-adapter.js';
 import { inferLocalIntent, formatLocalDeterministicAnswer, buildMatchContextPayload } from '../src/harness/orchestrator.js';
 import { auditDraftDeterministically } from '../src/harness/red-team-auditor.js';
-import { getFactionData, getRules, getIts18 } from '../src/data/db.js';
+import { getFactionData, getMeta, getRules, getIts18 } from '../src/data/db.js';
 import { getLocale, setLocale, L, t } from '../src/i18n/index.js';
 import { parseArmyListInput } from '../src/parsers/list-parser.js';
+import { decodeArmyCode } from '../src/parsers/army-code.js';
 import { analyzeLieutenants } from '../src/engine/lt-analyzer.js';
 import { solveMarkerQuery } from '../src/engine/marker-solver.js';
+import { DEMO_COURTESY_O12, DEMO_COURTESY_HASSASSIN } from '../src/ui/render-import.js';
 import { APP_AUTHOR, APP_CONTACT_EMAIL } from '../src/version.js';
 
 const ROOT = new URL('..', import.meta.url).pathname.replace(/^\/([A-Za-z]:)/, '$1');
@@ -477,4 +479,80 @@ test('Zero-CJK leak in English defaults & zero Android/China-mirror coupling acr
   assert.equal(CJK_RE.test(JSON.stringify(markerRes)), false, 'Marker solver output must be 100% English');
   assert.equal(CJK_RE.test(formatLocalDeterministicAnswer('solve_marker_or_zone', markerRes)), false);
   assert.equal(CJK_RE.test(formatLocalDeterministicAnswer('analyze_enemy_lieutenants', ltRes)), false);
+});
+
+test('P0/P1 launch hygiene: authentic N5.3 demos, true Self-Audit Courtesy stripping, 45 playable armies (no 901 ghost), PNG OG card & Morita LICENSE', async () => {
+  // 1. Both built-in demos must match 100% via exact stat_fingerprint (zero stat_near, zero illegal units)
+  for (const [label, txt, expectedFaction, expectedVisCount] of [
+    ['O-12', DEMO_COURTESY_O12, 1001, 12],
+    ['Hassassin', DEMO_COURTESY_HASSASSIN, 402, 10],
+  ]) {
+    const parsed = await parseArmyListInput(txt, { sourceType: 'pdf_demo' });
+    assert.equal(parsed.factionId, expectedFaction, `${label} demo must detect faction ${expectedFaction}`);
+    const nonComp = parsed.entries.filter((e) => !e.isPeripheralCompanion);
+    assert.equal(nonComp.length, expectedVisCount, `${label} demo visible trooper count`);
+    assert.ok(
+      nonComp.every((e) => e.matched && e.matchMethod === 'stat_fingerprint'),
+      `${label} demo must match every trooper via exact stat_fingerprint`
+    );
+    const fdata = await getFactionData(expectedFaction);
+    const lt = analyzeLieutenants(parsed, fdata, [], { simulateCourtesy: true });
+    assert.equal(lt.budget.turnObservationMode, 'going_first_blind', `${label} demo must start T1 blind`);
+    assert.equal(lt.budget.orderGapSource, 'none', `${label} demo must not leak hidden orders in header`);
+  }
+  assert.equal(/NAFFAT/i.test(DEMO_COURTESY_HASSASSIN), false, 'Hassassin demo must never include illegal NAFFATUN');
+
+  // 2. Self-Audit strips Camo / HD / Combat Jump / Deployment-Phase Combat Jump & masks exact PTS/SWC
+  const yjFull = await parseArmyListInput(
+    [
+      'Yu Jing',
+      '300 PTS',
+      'GROUP 1',
+      'DAOYING Hacking Device, Lieutenant (29 PT / 0.5 SWC)',
+      'HAC TAO Heavy Machine Gun (67 PT / 1.5 SWC)',
+      'TIGER SOLDIERS Spitfire (33 PT / 1.5 SWC)',
+      'ZHANSI Combi Rifle (11 PT / 0 SWC)',
+      'ZHANSI Combi Rifle (11 PT / 0 SWC)',
+      'ZHANSI Combi Rifle, Paramedic (13 PT / 0 SWC)',
+    ].join('\n'),
+    { sourceType: 'text' }
+  );
+  const f201 = await getFactionData(201);
+  const yjAudit = analyzeLieutenants(yjFull, f201, [], { simulateCourtesy: true, stripPrivateUnits: true });
+  assert.equal(yjAudit.simulatedCourtesyMeta.strippedCount, 3, 'Must strip Camo Daoying, HD Hac Tao, and Combat Jump Tiger');
+  assert.equal(yjAudit.budget.visibleCount, 3, 'Only 3 Zhansi remain visible on simulated Courtesy List');
+  assert.equal(yjAudit.budget.orderGapTotal, 1, 'Only on-table Camo Daoying adds T1 order gap (HD Hac Tao & AD Tiger are off-table)');
+  assert.ok(!yjAudit.visibleCandidates.some((c) => /DĀOYĪNG|DAOYING/i.test(c.unitName)), 'Camo Daoying must not appear as visible Lt');
+  assert.ok(yjAudit.hiddenCandidates.some((c) => /DĀOYĪNG|DAOYING/i.test(c.unitName)), 'Camo Daoying must appear in hidden Lt candidates');
+
+  const alephCode =
+    'gr0FYWxlcGgXQUxFUEgtLUFsbCBHaGlsbGllZCBVUCGBLAIBAQAJAIJLAQMAAACCSwEDAAAAh5YBAgAAADsBBgAAAIJaAQMAAACHcgECAAAAg7YBAgAAAISWAQQAAACCUQEBAAACAQAGAIJjAYhhAAAAh0ABBAAAAIJRAQEAAACCUwEBAAAAglMBAQAAAIJTAQEAAA%3D%3D';
+  const alephFull = await decodeArmyCode(alephCode);
+  assert.equal(alephFull.listType, 'full', 'Decoded Army Code must always be treated as a full roster');
+  const f701 = await getFactionData(701);
+  const alephAudit = analyzeLieutenants(alephFull, f701, [], { simulateCourtesy: true, stripPrivateUnits: true });
+  assert.equal(alephAudit.simulatedCourtesyMeta.strippedCount, 10, 'ALEPH Self-Audit must strip all 10 Camo/HD/AD/Netrod units');
+  assert.equal(alephAudit.budget.visibleCount, 5);
+  assert.equal(alephAudit.budget.orderGapTotal, 6, '3 Netrods + Nagas + Agema + Yaksha generate T1 orders; 2 HD Dasyus + Shadowcrow + K2 start off-table');
+
+  // 3. No ghost faction 901 in meta.json or fp_index.json
+  const meta = await getMeta();
+  assert.equal(meta.factions.length, 45, 'Must list exactly 45 playable armies (excluding empty 901 Non-Aligned Armies)');
+  assert.ok(!meta.factions.some((f) => f.id === 901), 'Ghost faction 901 must be excluded from meta.json');
+  const fpRaw = JSON.parse(await readFile(join(ROOT, 'data/fp_index.json'), 'utf-8'));
+  assert.ok(!Object.values(fpRaw).some((arr) => arr.includes(901)), 'Ghost faction 901 must be excluded from fp_index.json');
+
+  // 4. LICENSE, PNG OG card, and default Marker Solver tab
+  const licenseTxt = await readFile(join(ROOT, 'LICENSE'), 'utf-8');
+  assert.equal(CJK_RE.test(licenseTxt), false, 'LICENSE must have zero CJK characters');
+  assert.match(licenseTxt, /Morita/);
+  const ogPng = await readFile(join(ROOT, 'icons/og-card.png'));
+  assert.equal(ogPng.subarray(0, 8).toString('hex'), '89504e470d0a1a0a');
+  assert.equal(ogPng.readUInt32BE(16), 1200);
+  assert.equal(ogPng.readUInt32BE(20), 630);
+  const indexHtml = await readFile(join(ROOT, 'index.html'), 'utf-8');
+  assert.match(indexHtml, /og:image" content="https:\/\/infitac\.pages\.dev\/icons\/og-card\.png"/);
+  assert.match(indexHtml, /twitter:image" content="https:\/\/infitac\.pages\.dev\/icons\/og-card\.png"/);
+  const mainJs = await readFile(join(ROOT, 'src/main.js'), 'utf-8');
+  assert.match(mainJs, /querySubTab:\s*'filter'/);
 });

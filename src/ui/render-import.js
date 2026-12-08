@@ -12,163 +12,175 @@ import { semanticAlignParsedList } from '../parsers/semantic-aligner.js';
 import { importImagesWithAi, importPdfWithAi } from '../parsers/vision-importer.js';
 import { callAiChat, isAiConfigured, getActiveProviderConfig } from '../ai/provider-client.js';
 
-const DEMO_COURTESY_O12 = `ITS18 Tournament · Opponent Courtesy List Demo
+export const DEMO_COURTESY_O12 = `ITS18 Tournament · Opponent Courtesy List Demo
 O-12
 300 PTS
 
 GROUP 1
-REGULAR 8 · IRREGULAR 1 · IMPETUOUS 1
 
 EPSILON UNIT / MI
 MOV CC BS PH WIP ARM BTS VITA S
 4-4 16 13 11 13 3 3 1 2
-BS Weapons: MULTI Sniper Rifle, Nanopulser
+BS Weapons: MULTI Sniper Rifle, Nanopulser, Pistol (PS=7), CC Weapon
 Special Skills: Mimetism (-3) · Immunity (Shock) · Climbing Plus
 Equipment: Multispectral Visor L2
 
 IOANN BANN, VARANGIAN DOG-WARRIOR / WB
 MOV CC BS PH WIP ARM BTS VITA S
 6-4 22 11 14 13 2 3 3 2
-BS Weapons: Chain Rifle, Viral Tactical Bow, Smoke Grenades
+BS Weapons: Chain Rifle (PS=6), Viral Tactical Bow (+1SD), Smoke Grenades, AP Heavy Pistol (+1B), AP + T2 CC Weapon (PS=4)
+Special Skills: Martial Arts L3 · Berserk · Dodge (+5) · Immunity (ARM) · No Cover · Super-Jump · Transmutation (1) · Religious Troop · Impetuous
 
-NIMROD DIRTY WORK DETACHMENT / MI
+NIMRODS Wetworks Detachment / MI
 MOV CC BS PH WIP ARM BTS VITA S
 6-2 16 13 11 13 2 6 1 2
 NIMROD FTO
-BS Weapons: AP Marksman Rifle, E/M Carbine
+BS Weapons: AP Marksman Rifle, E/M Carbine, Pistol, CC Weapon
+Special Skills: Immunity (Shock) · Mimetism (-3) · Stealth · Super-Jump · Terrain (Total) · BS Attack (Shock)
 Equipment: Multispectral Visor L2
 
-SIRIUS TEAM / LI
+TEAM SIRIUS / LI
 MOV CC BS PH WIP ARM BTS VITA S
 4-4 14 12 10 13 2 0 1 2
-BS Weapons: Boarding Shotgun, Flash Pulse, D-Charges
+BS Weapons: Boarding Shotgun, Flash Pulse, D-Charges, Pistol, CC Weapon
 Special Skills: Forward Deployment (+8") · Mimetism (-3) · Forward Observer
 
 SIRIUSBOT / REM
 MOV CC BS PH WIP ARM BTS STR S
 6-4 8 8 10 13 0 3 1 3
-Special Skills: Peripheral (Synchronized) · Courage · Forward Deployment (+8")
+Special Skills: Peripheral (Synchronized) · Courage · Forward Deployment (+8") · Mimetism (-3)
+Equipment: Repeater
 
-ROADBOT, HIGHWAY PATROL / REM
+ROADBOTS Highway Patrol / REM
 MOV CC BS PH WIP ARM BTS STR S
 8-4 10 11 11 12 2 3 1 3
-BS Weapons: Red Fury
+BS Weapons: Red Fury, Pistol, PARA CC Weapon (-3)
+Special Skills: Remote Presence · Courage · Mimetism (-3) · No Wound Incapacitation · Terrain (Total) · Climbing Plus
 
-MENT AGENT, PSID / LI
+Ment Agents, PSID / LI
 MOV CC BS PH WIP ARM BTS VITA S
 4-4 17 12 10 13 1 3 1 2
-BS Weapons: Heavy Riotstopper
+BS Weapons: Heavy Riotstopper (+2B), Assault Pistol, PARA CC Weapon (-3)
+Special Skills: Stealth · Number 2
 Equipment: Biometric Visor
 
-RAVENEYE OFFICER / LI
+RAVENEYE Officers / LI
 MOV CC BS PH WIP ARM BTS VITA S
 4-4 15 11 10 13 1 3 1 2
-BS Weapons: Submachine Gun, E/Marat, Flash Pulse
-Special Skills: Immunity (Shock) · Forward Observer
+BS Weapons: Submachine Gun, E/Marat, Flash Pulse, E/M Mine, Pistol, CC Weapon
+Special Skills: Immunity (Shock) · Minelayer · Forward Observer
 Equipment: Deactivator
 
 VARANGIAN GUARD / WB
 MOV CC BS PH WIP ARM BTS VITA S
 4-4 23 10 14 13 2 0 1 2
-BS Weapons: Submachine Gun, Chain Rifle, Smoke Grenades
+BS Weapons: Submachine Gun, Chain Rifle, Smoke Grenades, Heavy Pistol, AP CC Weapon (PS=6)
+Special Skills: Berserk (+3) · Impetuous · No Cover · Dogged · Religious Troop
 
 GROUP 2
-REGULAR 5 · IRREGULAR 1
 
-GANGBUSTER, MAJOR CRIMES UNIT / SK
+GANGBUSTERS, Special Crime Squad / SK
 MOV CC BS PH WIP ARM BTS VITA S
 4-4 15 12 10 13 1 3 1 2
-BS Weapons: Submachine Gun, MadTraps
-Special Skills: Mimetism (-3) · Infiltration · Hacker
+BS Weapons: Submachine Gun, Madtraps, Pistol, CC Weapon
+Special Skills: Mimetism (-3) · Infiltration · Minelayer · Hacker
 Equipment: Killer Hacking Device · Multispectral Visor L1
 
-CYBERGHOST, QUANTUM INTERVENTION UNIT / LI
+CYBERGHOSTS, Quantronic Intervention Unit / LI
 MOV CC BS PH WIP ARM BTS VITA S
 4-4 14 11 10 14 1 6 1 2
-BS Weapons: Combi Rifle, Pitcher
+BS Weapons: Combi Rifle, Pitcher, Breaker Pistol, PARA CC Weapon (-3)
+Special Skills: Stealth · Hacker
 Equipment: Hacking Device Plus
 
-COPPERBOT / REM
+FUZZBOTS / REM
 MOV CC BS PH WIP ARM BTS STR S
 4-4 13 11 10 13 2 3 1 4
+BS Weapons: PARA CC Weapon (-3)
+Special Skills: Remote Presence · Courage · Hacker
 Equipment: EVO Hacking Device · Baggage
 
-WARCOR / LI
+WARCORS, WAR CORRESPONDENTS / LI
 MOV CC BS PH WIP ARM BTS VITA S
 4-4 11 9 11 13 0 0 1 2
-BS Weapons: Flash Pulse
-Equipment: 360° Visor`;
+BS Weapons: Flash Pulse, Stun Pistol, PARA CC Weapon (-3)
+Special Skills: Journalist
+Equipment: 360º Visor`;
 
-const DEMO_COURTESY_HASSASSIN = `ITS18 Tournament · Hidden Threats Demo
+export const DEMO_COURTESY_HASSASSIN = `ITS18 Tournament · Hidden Threats Demo
 Hassassin Bahram
 300 PTS
 
 GROUP 1
-REGULAR 9 · IRREGULAR 1
 
-ASAWIRA REGIMENT / HI
+ASAWIRA Regiment / HI
 MOV CC BS PH WIP ARM BTS VITA S
-6-2 22 14 14 14 4 3 2 2
-BS Weapons: AP Spitfire, Nanopulser
+6-2 23 14 14 14 4 9 2 2
+BS Weapons: AP Spitfire, Nanopulser, Pistol, DA CC Weapon (PS=5)
+Special Skills: Martial Arts L2 · Frenzy · Berserk (+3) · Dodge (+5) · Regeneration · Stealth · Religious Troop
 
-MUYIB / MI
+HASSASSIN MUYIBS / MI
 MOV CC BS PH WIP ARM BTS VITA S
-4-4 16 12 11 14 1 3 1 2
-BS Weapons: Heavy Rocket Launcher, D-Charges
+4-4 18 13 11 14 3 3 1 2
+BS Weapons: Heavy Rocket Launcher, D-Charges, Kobra Pistol, CC Weapon
+Special Skills: Immunity (BTS) · Number 2 · Religious Troop · Dogged · Tactical Awareness
+Equipment: X Visor
 
-BARID / LI
+HASSASSIN BARID / LI
 MOV CC BS PH WIP ARM BTS VITA S
-4-4 13 11 10 14 1 3 1 2
-BS Weapons: Rifle, Light Shotgun, Pitcher
-Special Skills: Hacker
+4-4 14 12 10 14 1 3 1 2
+BS Weapons: Rifle, Pitcher, Breaker Pistol, CC Weapon
+Special Skills: Terrain (Desert) · Religious Troop · Hacker
 Equipment: Hacking Device
 
-YARA HADDAD / LI
+YARA HADDAD, Intel Ops Mutafawiq Officer / MI
 MOV CC BS PH WIP ARM BTS VITA S
-4-4 17 13 11 14 1 3 1 2
-BS Weapons: AP Marksman Rifle
+4-4 16 13 11 14 2 3 1 2
+BS Weapons: AP Marksman Rifle, Nanopulser, Heavy Pistol (+1B), CC Weapon
+Special Skills: BS Attack (Continous Damage) · Immunity (ARM) · Religious Troop
 Equipment: Multispectral Visor L2
 
-GHULAM INFANTRY / LI
+GHULAM Infantry / LI
 MOV CC BS PH WIP ARM BTS VITA S
-4-4 13 11 10 14 1 0 1 2
-BS Weapons: Rifle, Light Shotgun
+4-4 14 11 10 14 1 0 1 2
+BS Weapons: Rifle, Light Shotgun, Pistol, CC Weapon
+Special Skills: Terrain (Desert)
 
-GHULAM INFANTRY / LI
+GHULAM Infantry / LI
 MOV CC BS PH WIP ARM BTS VITA S
-4-4 13 11 10 14 1 0 1 2
-BS Weapons: Rifle, Light Shotgun
-Special Skills: Doctor Plus
+4-4 14 11 10 14 1 0 1 2
+BS Weapons: Rifle, Light Shotgun, Pistol, CC Weapon
+Special Skills: Terrain (Desert) · Doctor (+3)
+Equipment: MediKit
 
-GHULAM INFANTRY / LI
+GHULAM Infantry / LI
 MOV CC BS PH WIP ARM BTS VITA S
-4-4 13 11 10 14 1 0 1 2
-BS Weapons: Rifle, Light Shotgun
-
-NAFFATÛN / LI
-MOV CC BS PH WIP ARM BTS VITA S
-4-4 13 11 10 14 1 0 1 2
-BS Weapons: Rifle, Heavy Flamethrower
+4-4 14 11 10 14 1 0 1 2
+BS Weapons: Rifle, Light Shotgun, Pistol, CC Weapon
+Special Skills: Terrain (Desert)
 
 GROUP 2
-REGULAR 3 · IRREGULAR 2
 
-RAFÎQ REMOTE / REM
+RAFIQ REMOTES / REM
 MOV CC BS PH WIP ARM BTS STR S
-6-4 10 11 8 13 0 3 1 3
-BS Weapons: Red Fury, Flash Pulse
-Special Skills: Forward Observer · Sensor
+6-4 13 11 10 13 0 3 1 3
+RAFIQ REMOTE FTO
+BS Weapons: Red Fury, Flash Pulse, PARA CC Weapon (-3)
+Special Skills: Courage · Forward Observer · Remote Presence · Sensor
+Equipment: Deactivator · Repeater
 
-FANOUŚ REMOTE / REM
+FANOUS REMOTES / REM
 MOV CC BS PH WIP ARM BTS STR S
-6-4 10 11 8 13 0 3 1 3
-BS Weapons: Flash Pulse
-Special Skills: Mimetism (-3) · Repeater
+6-6 13 8 11 13 0 3 1 3
+BS Weapons: Flash Pulse, PARA CC Weapon (-3)
+Special Skills: Courage · Mimetism (-3) · Remote Presence
+Equipment: Repeater
 
-GHAZI MUTTAWI'AH / WB
+GHAZI MUTTAWI'AH / LI
 MOV CC BS PH WIP ARM BTS VITA S
-4-4 16 10 13 15 0 0 1 2
-BS Weapons: Chain Rifle, E/Marat, Jammer, Smoke Grenades`;
+4-4 14 11 12 15 0 0 1 2
+BS Weapons: Chain Rifle, Jammer, Pistol, CC Weapon
+Special Skills: Courage · Dogged · Impetuous · No Cover`;
 
 function matchBadge(entry) {
   if (entry.matchMethod === 'army_code') return '<span class="tag tag-green">Army Code</span>';
@@ -373,7 +385,7 @@ export function renderImportTab(container, app) {
               <div>
                 <div class="section-label" style="margin-top:0">${L('Faction / Sectorial (Auto)', '阵营 / 分队（自动识别）')}</div>
                 <select id="faction-override" class="select">
-                  <option value="">${L('Auto-detect (All 46 Factions)', '自动识别（全 46 阵营）')}</option>
+                  <option value="">${L('Auto-detect (All 45 Armies)', '自动识别（全 45 阵营）')}</option>
                   ${factionOpts}
                 </select>
               </div>
@@ -801,6 +813,12 @@ export function renderImportTab(container, app) {
     });
   });
 
-  container.querySelector('#btn-goto-intel')?.addEventListener('click', () => app.switchTab('intel'));
-  container.querySelector('#btn-goto-query')?.addEventListener('click', () => app.switchTab('query'));
+  container.querySelector('#btn-goto-intel')?.addEventListener('click', () => {
+    uiState.intelMode = side === 'my' ? 'self_audit' : 'enemy';
+    app.switchTab('intel');
+  });
+  container.querySelector('#btn-goto-query')?.addEventListener('click', () => {
+    uiState.querySubTab = 'filter';
+    app.switchTab('query');
+  });
 }

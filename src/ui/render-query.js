@@ -369,7 +369,7 @@ function buildDesktopSidePanelHtml(enemyFactionData, state, budget) {
           <span class="tag">${budget.visibleCount} ${L('visible', '明面')}</span>
           <span class="tag">${budget.itsSlotsRemaining} ${L('ITS slots left', 'ITS 剩坑')}</span>
           ${
-            budget.turnObservationMode === 'going_first_blind'
+            budget.turnObservationMode === 'going_first_blind' && budget.orderGapSource === 'none'
               ? `<span class="tag tag-cyan">${L('T1 Blind', '先手盲态')}</span>`
               : `<span class="tag tag-amber">${budget.orderGapTotal} ${L('hidden ord', '暗面令差')}</span>`
           }

@@ -95,8 +95,8 @@ CM_TO_INCH_MAP = {
     2.5: 1, 5: 2, 7.5: 3, 10: 4, 12.5: 5, 15: 6, 17.5: 7, 20: 8, 25: 10, 30: 12,
 }
 
-# Non-playable Reinforcements-only sub-faction IDs (not standalone armies)
-NON_PLAYABLE_FACTION_IDS = {199, 299, 399, 499, 599, 699, 799, 899, 998, 999, 1099, 1199}
+# Non-playable Reinforcements-only sub-faction IDs + 901 NA2 parent container (not standalone armies)
+NON_PLAYABLE_FACTION_IDS = {199, 299, 399, 499, 599, 699, 799, 899, 901, 998, 999, 1099, 1199}
 
 # Verified Chinese aliases for EVERY playable N5.3 faction & sectorial (audited against metadata.json)
 FACTION_ZH_ALIASES = {
@@ -856,7 +856,7 @@ def compile_all(sync_live=False):
         json.dump(meta_out, fh, ensure_ascii=False, indent=2)
 
     # Build lightweight universal cross-faction statFingerprint -> factionIds index
-    # Enables instant language-independent faction auto-detection across ALL 46 playable factions!
+    # Enables instant language-independent faction auto-detection across ALL 45 playable armies!
     fp_index = {}
     for p in sorted(OUT_FACTIONS.glob("*.json")):
         fdata = json.load(open(p, encoding="utf-8"))

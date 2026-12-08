@@ -984,6 +984,7 @@ export async function executeHarnessTool(name, args = {}, context) {
       isSelf ? [] : matchState.enemyRevealed,
       {
         simulateCourtesy: isSelf || targetList.listType === 'courtesy',
+        stripPrivateUnits: isSelf,
         observedOrders: isSelf ? null : matchState.enemyObservedOrders,
       }
     );

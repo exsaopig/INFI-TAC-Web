@@ -1,7 +1,7 @@
 {
   "edition": "Infinity N5.3 + ITS Season 18 (Overheat)",
   "dataDate": "2026-12-08",
-  "sourceNote": "Official Corvus Belli Army N5 live sync (46 playable factions/sectorials, 2026-12-08)",
+  "sourceNote": "Official Corvus Belli Army N5 live sync (45 playable factions/sectorials, 2026-12-08)",
   "factions": [
     {
       "id": 101,
@@ -543,21 +543,6 @@
         "Tohaa"
       ],
       "unitCount": 42
-    },
-    {
-      "id": 901,
-      "parent": 900,
-      "parentName": "Non-Aligned Armies",
-      "name": "Non-Aligned Armies",
-      "slug": "non-aligned-armies",
-      "isVanilla": false,
-      "isLegacy": false,
-      "zhAliases": [
-        "非结盟军",
-        "NA2",
-        "佣兵"
-      ],
-      "unitCount": 1
     },
     {
       "id": 902,

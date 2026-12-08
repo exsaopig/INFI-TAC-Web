@@ -84,7 +84,7 @@ const app = {
       proximityMode: 'unknown',
       respectBudget: true,
     },
-    querySubTab: 'chat',
+    querySubTab: 'filter',
     factionSearchKw: '',
     ocrStatus: '',
     chatMessages: [],
@@ -107,7 +107,7 @@ const app = {
       if (lbl && tab) lbl.textContent = t(`nav.${tab}`);
     });
     const footTitle = document.querySelector('.sidebar-foot-title');
-    if (footTitle) footTitle.textContent = L('46 N5.3 Factions', '46 阵营全收录');
+    if (footTitle) footTitle.textContent = L('45 N5.3 Armies', '45 阵营全收录');
     const footSubs = document.querySelectorAll('.sidebar-foot-sub');
     if (footSubs[0]) footSubs[0].textContent = L('Offline Core · BYOK AI', '离线引擎 · 多 API 自配');
     const dropCard = document.querySelector('#global-drop-overlay .global-drop-card');

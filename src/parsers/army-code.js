@@ -306,13 +306,9 @@ export async function decodeArmyCode(code) {
     });
   });
 
-  const hasPrivateInfo = entries.some(
-    (e) => e.flags && (e.flags.lt || e.flags.hiddenDeploy || e.flags.combatJump || e.flags.holomask || e.flags.coc)
-  );
-
   return {
     sourceType: 'army_code',
-    listType: hasPrivateInfo ? 'full' : 'courtesy',
+    listType: 'full',
     title: raw.armyName || factionData.name,
     factionId: factionData.id,
     factionName: factionData.name,
