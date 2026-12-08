@@ -7,5 +7,6 @@ Thumbs.db
 __pycache__/
 *.py[cod]
 node_modules/
+.agents/
 scratch/
 dist/
