@@ -1,0 +1,284 @@
+{
+  "edition": "Infinity N5.3",
+  "generatedAt": "2026-12-08",
+  "entries": [
+    {
+      "id": "n53_core_changes",
+      "title": "Infinity N5.3 Core Rule Updates (2026-09)",
+      "category": "N5.3 Updates",
+      "tags": [
+        "n5.3",
+        "update",
+        "patch",
+        "hotfix",
+        "deployable cover",
+        "impetuous",
+        "guts",
+        "mines",
+        "aerial",
+        "baggage"
+      ],
+      "summary": "1) Deployable Cover buffed: Now Disposable (2), gains the Perimeter trait, and can be placed anywhere inside the Trooper's ZoC (8\").\n2) Impetuous restriction: Troopers in the Impetuous state explicitly cannot go Prone at the end of their Order.\n3) Guts Roll & LoF timing: Checking whether a trooper is inside enemy LoF is strictly evaluated at the moment the attack occurs.\n4) Mines & Baggage: Mine rule profiles are consolidated; Baggage supply wording and range for replenishing Disposable gear/ammo are clarified and expanded.\n5) Aerial & cleanups: Aerial troopers do not trigger Boost weapons; Jump, Berserk, Terrain, and Hacking wording cleaned up."
+    },
+    {
+      "id": "its18_overheat_rules",
+      "title": "ITS Season 18: Overheat Tournament Rules (2026-2027)",
+      "category": "ITS18",
+      "tags": [
+        "its",
+        "its18",
+        "overheat",
+        "team-ops",
+        "key-ops",
+        "tactical support",
+        "spec-ops",
+        "season"
+      ],
+      "summary": "1) 20 official tournament missions return, adding 4 new scenarios: Neutralization, Data-Harvest, The Dig, and Double Bind (asymmetric objective selection).\n2) TEAM-OPs expansion introduced: Replaces single-model Spec-Ops, letting armies field custom elite teams with bonus Haris fireteam options.\n3) Retired mechanics: Key-Ops removed from Direct Action missions; Treasure Hunters retired; Tactical Supports suspended.\n4) 2026-09 Hotfix: The Dig console action renamed to Analyze Hyperthermal Tech; Double Bind antennas can be operated by Engineer/GizmoKit and primary objective group is chosen immediately when choosing Deployment; Crossing Lines uses neither HVT nor the Classified Deck."
+    },
+    {
+      "id": "camo_geometry_cheatsheet",
+      "title": "Deployment Geometry & Camo Distance Hard Bounds",
+      "category": "Deployment Geometry",
+      "tags": [
+        "deployment",
+        "forward deployment",
+        "fd",
+        "infiltration",
+        "distance",
+        "midline",
+        "minelayer",
+        "zoc",
+        "courtesy list",
+        "camo"
+      ],
+      "summary": "Standard 48\" x 48\" table (300 pts typical 12\" DZ, midline at 24\"):\n• Standard Deployment Zone (DZ): 0\" – 12\".\n• Forward Deployment (+4\"): 0\" – 16\".\n• Forward Deployment (+8\"): 0\" – 20\" (only 4\" shy of the midline!).\n• Infiltration: Automatic anywhere in your own half (0\" – 24\"); crossing the midline into the enemy half requires a PH-3 roll (never inside enemy DZ).\n• Downward-compatible deployment is normal: Deployment skills are maximum reach, not mandatory lines — Infiltrators routinely deploy back at 16\"–20\", 12\"–16\", or DZ for cover, and FD +8\" troopers frequently sit at 12\"–16\".\n• Inferior Infiltration: Own half only, requires roll; Superior Infiltration: PH+3 when crossing the midline.\n• Minelayer hard bound (N5.3): Opening Mines must be inside the Minelayer's 8\" ZoC AND strictly within the Minelayer's own legal deployment area (never past its max reach). A Hidden Deployment Minelayer may stay off-table while its S2 Mim-3 Camo Mine sits on the table!"
+    },
+    {
+      "id": "private_information",
+      "title": "Open vs. Private Information & Courtesy Lists",
+      "category": "Courtesy & Private Info",
+      "tags": [
+        "courtesy list",
+        "private information",
+        "open information",
+        "hidden",
+        "orders",
+        "deduction"
+      ],
+      "summary": "• Open Information: Combat Group Order counts (during the Active Player's Tactical Phase), visible models on table (excluding private skills/gear), Silhouette (S) values, and public Marker states (Camo marker present, identity hidden).\n• Private Information (omitted from Courtesy Lists): Lieutenant identity, Hidden Deployment troopers, un-deployed Airborne Deployment troopers, true identities behind Camo / Holoecho / Decoy / Impersonation markers, HoloMask disguise, Chain of Command, Counterintelligence, and exact unit PTS / SWC.\n• Core deduction lever: Observed Combat Group Regular/Irregular Orders minus visible order-generating models = hidden on-table real bodies (Camo / Deployment-Phase Drops)."
+    },
+    {
+      "id": "lieutenant",
+      "title": "Lieutenant & Loss of Lieutenant (LoL)",
+      "category": "Command & Lt",
+      "tags": [
+        "lieutenant",
+        "lt",
+        "lol",
+        "loss of lieutenant",
+        "shell game",
+        "command"
+      ],
+      "summary": "• Every legal list must include exactly 1 Lieutenant (Private Information).\n• The Lieutenant must start on the table as a model or marker (Camo / Holoecho / Impersonation). Leaving a Hidden Deployment or Airborne Deployment Lieutenant off-table triggers Loss of Lieutenant at the start of Turn 1 (unless explicitly exempted).\n• Camo Lt Order rule: A Lieutenant deployed as a Camo Marker STILL generates its 1 Lieutenant Order in Turn 1's Tactical Phase! Seeing 0 Lt Orders means Strategos — never 'Lt is in Camo'.\n• Loss of Lieutenant (LoL): If your Lt is Unconscious, Dead, Isolated, or off-table at the start of your Tactical Phase with no Chain of Command successor, all Regular troopers become Irregular for that turn."
+    },
+    {
+      "id": "chain_of_command",
+      "title": "Chain of Command / Strategos / Counterintelligence / NCO",
+      "category": "Command & Lt",
+      "tags": [
+        "chain of command",
+        "coc",
+        "strategos",
+        "counterintelligence",
+        "nco",
+        "inspiring leadership"
+      ],
+      "summary": "• Chain of Command (Private Info): Automatically takes over as Lieutenant if the Lt dies, goes Unconscious, or becomes Isolated, preventing LoL. Also counts as a Specialist Operative.\n• Strategos: Converts all Special Lieutenant Orders into Regular Orders in the Lt's Combat Group during Order Count (observing 0 Lt Orders locks Strategos; combined with Lt (+1 Order), it adds +2 Regular Orders!).\n• Inspiring Leadership: Converts all Irregular Orders in the army into Regular Orders (0 observed Irregular Orders despite visible Irregular models locks Inspiring Leadership).\n• Counterintelligence (Private Info): Restricts the opponent's opening Command Token Order reduction.\n• NCO: Lets the trooper spend the Lieutenant Order as a Regular Order — common pairing with a cheap hidden Lt + high-impact NCO attacker."
+    },
+    {
+      "id": "camouflage",
+      "title": "Camouflage & Camouflaged State",
+      "category": "Stealth & Markers",
+      "tags": [
+        "camouflage",
+        "camo",
+        "1 use",
+        "marker",
+        "discover",
+        "reveal"
+      ],
+      "summary": "• Camo Markers represent a Marker State with the trooper's Silhouette (Mines and Camo deployables are strictly Silhouette S2 while camouflaged, NOT S1!).\n• You cannot declare BS Attack, Hacking Attack, or CC Attack directly against an undiscovered Camo Marker (exceptions: Intuitive Attack, MSV L3, or templates catching it alongside a valid target) — you must Discover first.\n• Camouflage (1 Use): Starts camouflaged at deployment, but once revealed cannot re-enter Camouflaged State.\n• Cancellation: Declaring any attack or non-exempt skill, or being successfully Discovered by an enemy trooper."
+    },
+    {
+      "id": "discover",
+      "title": "Discover (N5 Range Bands & Mine Elimination)",
+      "category": "Stealth & Markers",
+      "tags": [
+        "discover",
+        "wip",
+        "range",
+        "mimetism",
+        "mines",
+        "anti-camo"
+      ],
+      "summary": "• Short Skill / ARO requiring a Normal WIP Roll modified by Range and target Mimetism (MSV ignores or reduces Mimetism penalties).\n• N5 Range Modifiers: 0\"–8\" (+3) | 8\"–16\" (0) | 16\"–24\" (0) | 24\"–32\" (0) | 32\"–48\" (-3) | 48\"+ (-6). (Note: 24\"–32\" is 0 in N5, not -3 as in N4!)\n• Mine Elimination Iron Rule: Every Camo Mine (Shock, AP, E/M, Viral, Cybermine, Mono, PARA) is ALWAYS S2 and ALWAYS has Mimetism (-3) while in Marker State! If your opponent declares 0 Mimetism or -6 Mimetism on Discover, a Mine is 100% eliminated.\n• Retry lock: A trooper that fails Discover against a specific marker cannot attempt to Discover that same marker again during the same Player Turn.\n• Discover + Shoot: Declare Discover as first Short Skill and BS Attack as second; the attack executes only if Discover succeeds."
+    },
+    {
+      "id": "intuitive_attack",
+      "title": "Intuitive Attack (Blind Template)",
+      "category": "Stealth & Markers",
+      "tags": [
+        "intuitive attack",
+        "template",
+        "flamethrower",
+        "chain rifle",
+        "smoke",
+        "anti-camo"
+      ],
+      "summary": "• Entire Order Skill allowing a Direct Template Weapon (Chain Rifle, Flamethrower, Nanopulser, Heavy Shotgun template mode) to target an undiscovered Camo Marker or shoot through Smoke.\n• Requires a WIP Roll (applies target's Mimetism penalty, no Range MODs). On success, the template hits and reveals the marker; if the target declares an ARO attack, it becomes a Face-to-Face Roll against your WIP.\n• Watch out: Moving into template range can trigger a Camo Mine before you get to declare Intuitive Attack."
+    },
+    {
+      "id": "forward_deployment",
+      "title": "Forward Deployment (+4\" / +8\")",
+      "category": "Deployment Skills",
+      "tags": [
+        "forward deployment",
+        "fd",
+        "+4",
+        "+8",
+        "dz",
+        "strategic deployment"
+      ],
+      "summary": "• Extends the trooper's Deployment Zone forward by +4\" (up to 16\") or +8\" (up to 20\") automatically with no roll required.\n• Midfield misconception: On a 48\" table, FD +8\" reaches 20\" — just 4\" from the midline! Many markers eyeballed near the center are actually cheaper FD +8\" troopers rather than Infiltrators.\n• Strategic Deployment: Fireteam leader deploys first and grants the Fireteam an effective Forward Deployment (+4\") extension (stacking to +8\" if already granted +4\")."
+    },
+    {
+      "id": "infiltration",
+      "title": "Infiltration / Inferior / Superior",
+      "category": "Deployment Skills",
+      "tags": [
+        "infiltration",
+        "midline",
+        "enemy half",
+        "ph-3",
+        "inferior",
+        "superior"
+      ],
+      "summary": "• Standard Infiltration: Automatic anywhere in your own table half (0\"–24\"). Deploying past the 24\" midline into the enemy half (outside enemy DZ) requires a PH-3 Roll.\n• Failed roll penalty: Must deploy touching your own table edge out of Camo/HD (also forfeiting opening Minelayer deployment).\n• Inferior Infiltration: Own half only, requires a roll.\n• Superior Infiltration: Grants PH+3 when rolling to deploy across the midline."
+    },
+    {
+      "id": "hidden_deployment",
+      "title": "Hidden Deployment (HD)",
+      "category": "Stealth & Markers",
+      "tags": [
+        "hidden deployment",
+        "hd",
+        "to",
+        "ambush",
+        "off-table",
+        "private info"
+      ],
+      "summary": "• Private Information: The trooper starts completely off the table with no marker placed; its exact spot is noted privately.\n• Order impact: Does NOT generate an Order in the pool until the turn after it reveals, though it still consumes total PTS, SWC, and an ITS 15-trooper slot.\n• Reveal: May spring out in ARO (often with Surprise Attack) or spend its own Order during the Active Turn.\n• Courtesy List tell: Visible models appear unusually light on PTS/SWC (missing 25–45 pts and 0.5–1.5 SWC) while prime firing lanes or objectives look suspiciously unguarded."
+    },
+    {
+      "id": "minelayer_and_mines",
+      "title": "Minelayer & Mines (Opening Placement Rules)",
+      "category": "Extra Possibilities",
+      "tags": [
+        "minelayer",
+        "mines",
+        "shock mine",
+        "em mine",
+        "cybermine",
+        "zoc"
+      ],
+      "summary": "• Strict Minelayer Whitelist: ONLY profiles explicitly carrying the Minelayer skill may deploy a free opening Mine during Deployment! Merely carrying Shock/AP/E/M Mines in the weapon line does NOT permit pre-game Mine placement.\n• 8\" ZoC + Legal Area Bound: Opening Mines must sit within 8\" ZoC of the Minelayer AND inside the Minelayer's own legal deployment zone.\n• Clustering Asymmetry: Markers clearly >8\" apart cannot share a Minelayer body+mine pair. However, markers clustered <8\" together may be EITHER [Minelayer + Mine] OR [multiple independent Camo troopers sharing good cover] — never assume clustering guarantees mines without Discover Mimetism confirmation.\n• Common types: Shock Mine (kills 1W troopers), E/M Mine (Isolates/Immobilizes HI/REM/TAG), Cybermine (targets Hackers/Hackable), Monofilament Mine (bypasses high ARM)."
+    },
+    {
+      "id": "holoprojector_holomask",
+      "title": "Holoprojector (Holoecho) & HoloMask",
+      "category": "Extra Possibilities",
+      "tags": [
+        "holoprojector",
+        "holoecho",
+        "holomask",
+        "disguise",
+        "shell",
+        "three markers"
+      ],
+      "summary": "• Holoprojector (Holoecho): Deploys 1 real model + 2 same-Silhouette Holoecho markers (3 identical-looking targets on table; NOT Camo markers). Echoes vanish when Discovered or hit.\n• HoloMask (Private Info): Disguises the trooper as any other legal model of the same Silhouette in the faction — even appearing as that fake shell on the Courtesy List!\n• Budget Elasticity Warning: If a cheap HoloMask trooper (e.g. Hafza 16pt, Katherine Cho 15–19pt, Táowù 16pt) masquerades as an expensive visible shell (25–35pt), the opponent actually has MORE hidden points left than surface math shows. When revealed, it replaces that shell rather than consuming an extra ITS slot or Order."
+    },
+    {
+      "id": "decoy_impersonation",
+      "title": "Decoy & Impersonation (IMP-1 / IMP-2)",
+      "category": "Extra Possibilities",
+      "tags": [
+        "decoy",
+        "impersonation",
+        "imp-1",
+        "imp-2",
+        "cybermask",
+        "fake markers"
+      ],
+      "summary": "• Decoy (1/2): Places 1–2 decoy markers within 8\" ZoC (same coherency bound as Minelayer — never distinguish Decoy vs Mine by '3-inch spacing'!) inside the trooper's legal deployment area.\n• Camo vs Pure Decoy: Troopers with BOTH Camo + Decoy (e.g. Dart, Agêma ML, Strelok) deploy as CAMO markers. Pure Decoy troopers without Camo (e.g. Kinnara, Sun Tze, Mendoza) deploy as 1 model + DECOY-1/DECOY-2 tokens (directly targetable without Discover).\n• Impersonation (N5): Deploying IMP-1 in enemy DZ requires a WIP roll. In N5, Discovering IMP-1 suffers WIP -3 (not -6 as in N4), dropping it to IMP-2 on the first success. Biometric Visor ignores Impersonation & HoloMask penalties."
+    },
+    {
+      "id": "airborne_deployment",
+      "title": "Airborne Deployment (Parachutist / Combat Jump)",
+      "category": "Extra Possibilities",
+      "tags": [
+        "airborne",
+        "parachutist",
+        "combat jump",
+        "ad",
+        "drop troops",
+        "netrods",
+        "imetron"
+      ],
+      "summary": "• Private Information: Standard Active-Turn AD troopers start off-table, absent from the Courtesy List, and generate 0 Orders on Turn 1 until they land.\n• Critical Deployment-Phase Exception: ALEPH NETRODS and Combined Army ÍMETRON carry Combat Jump (hidden on Courtesy List) but MUST deploy during the Deployment Phase — so they ARE on the table and DO generate Regular Orders on Turn 1!\n• Parachutist: Walks in from legal side/rear table edges automatically (no PH roll).\n• Combat Jump: Drops anywhere legal via PH roll (boosted by EVO Hacker); failure scatters to your own DZ edge."
+    },
+    {
+      "id": "sensor_msv_biometric",
+      "title": "Anti-Stealth Tools (Sensor / MSV / Biometric Visor)",
+      "category": "Counters",
+      "tags": [
+        "sensor",
+        "msv",
+        "multispectral visor",
+        "biometric visor",
+        "anti-camo",
+        "smoke"
+      ],
+      "summary": "• Sensor: Short Skill. A single WIP+6 roll simultaneously reveals ALL enemy Camo Markers and Hidden Deployment troopers inside your 8\" ZoC (no LoF required!), plus grants +6 to normal Discover rolls.\n• MSV L1: Ignores Mimetism (-3) (reduces -6 to -3) and ignores Low Visibility Zones.\n• MSV L2: Completely ignores Mimetism (-3/-6) and sees straight through Smoke.\n• MSV L3: Ignores Mimetism + sees through Smoke + can shoot undiscovered Camo Markers directly without Discovering first.\n• Biometric Visor: Nullifies HoloMask, Holoprojector, and Impersonation disguises and Discover penalties."
+    },
+    {
+      "id": "mimetism_surprise",
+      "title": "Mimetism (-3/-6) & Surprise Attack",
+      "category": "Combat Mods",
+      "tags": [
+        "mimetism",
+        "surprise attack",
+        "sixth sense",
+        "-3",
+        "-6",
+        "f2f"
+      ],
+      "summary": "• Mimetism (-3 / -6): Inflicts -3 or -6 on all enemy LoF attacks and Discover rolls (offset by MSV).\n• Surprise Attack (-3 / -6): Triggers ONLY during the Active Turn when attacking out of Camo, Hidden Deployment, Holoecho, or Impersonation — NEVER triggers in ARO!\n• Sixth Sense (native or 4+ trooper Fireteam bonus): Completely ignores Surprise Attack penalties."
+    },
+    {
+      "id": "perimeter_deployables",
+      "title": "Perimeter Weapons & Deployable Repeaters",
+      "category": "Extra Possibilities",
+      "tags": [
+        "perimeter",
+        "crazykoala",
+        "madtrap",
+        "wildparrot",
+        "repeater",
+        "fastpanda",
+        "turret"
+      ],
+      "summary": "• Open S1 Deployables (NOT Camo!): CrazyKoalas, MadTraps, WildParrots, Deployable Repeaters, FastPandas, Armed Turrets, and Dazers sit openly on the table as S1 tokens — they are NEVER Camo markers and never carry -3 Mimetism.\n• Reverse-Deduction Tip: If an opponent places 2 MadTraps pre-game using a Minelayer (1) trooper (e.g. Yaksha / Gangbuster), that proves 2 separate bodies within 8\" ZoC & legal deployment bounds!\n• Hacking Net Alert: Forward Deployable Repeaters + visible Killer/Upgrade Hackers signal an active midfield hacking trap against HI/REM/TAG advances."
+    }
+  ]
+}

@@ -1,0 +1,11 @@
+# Local editor & OS clutter
+.DS_Store
+Thumbs.db
+*.log
+.vscode/
+.idea/
+__pycache__/
+*.py[cod]
+node_modules/
+scratch/
+dist/

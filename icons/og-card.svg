@@ -1,0 +1,44 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="630" viewBox="0 0 1200 630">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#070c17"/>
+      <stop offset="100%" stop-color="#111d34"/>
+    </linearGradient>
+    <linearGradient id="accent" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0%" stop-color="#38bdf8"/>
+      <stop offset="100%" stop-color="#34d399"/>
+    </linearGradient>
+  </defs>
+  <rect width="1200" height="630" fill="url(#bg)"/>
+  <g stroke="#1e2f4d" stroke-width="1" opacity="0.45">
+    <line x1="0" y1="126" x2="1200" y2="126"/>
+    <line x1="0" y1="252" x2="1200" y2="252"/>
+    <line x1="0" y1="378" x2="1200" y2="378"/>
+    <line x1="0" y1="504" x2="1200" y2="504"/>
+    <line x1="240" y1="0" x2="240" y2="630"/>
+    <line x1="480" y1="0" x2="480" y2="630"/>
+    <line x1="720" y1="0" x2="720" y2="630"/>
+    <line x1="960" y1="0" x2="960" y2="630"/>
+  </g>
+  <circle cx="980" cy="315" r="190" fill="none" stroke="#38bdf8" stroke-opacity="0.22" stroke-width="2"/>
+  <circle cx="980" cy="315" r="120" fill="none" stroke="#38bdf8" stroke-opacity="0.38" stroke-width="2"/>
+  <circle cx="980" cy="315" r="52" fill="none" stroke="#fbbf24" stroke-opacity="0.7" stroke-width="3"/>
+  <line x1="980" y1="95" x2="980" y2="535" stroke="#38bdf8" stroke-opacity="0.25" stroke-width="2"/>
+  <line x1="760" y1="315" x2="1200" y2="315" stroke="#38bdf8" stroke-opacity="0.25" stroke-width="2"/>
+  <rect x="82" y="88" width="218" height="36" rx="18" fill="#0ea5e9" fill-opacity="0.16" stroke="#38bdf8" stroke-opacity="0.5"/>
+  <text x="191" y="112" text-anchor="middle" fill="#7dd3fc" font-family="system-ui,Segoe UI,sans-serif" font-size="16" font-weight="700" letter-spacing="1.2">INFINITY N5.3 · ITS18</text>
+  <text x="82" y="218" fill="#f8fafc" font-family="system-ui,Segoe UI,sans-serif" font-size="76" font-weight="800" letter-spacing="-1">INFI-TAC</text>
+  <rect x="82" y="242" width="180" height="6" rx="3" fill="url(#accent)"/>
+  <text x="82" y="308" fill="#e2e8f0" font-family="system-ui,Segoe UI,sans-serif" font-size="30" font-weight="600">Deterministic Courtesy List &amp; Marker Solver</text>
+  <text x="82" y="358" fill="#94a3b8" font-family="system-ui,Segoe UI,sans-serif" font-size="22">46 Factions · Lieutenant Shell-Game Audit · Camo / Mine / Decoy Deduction</text>
+  <text x="82" y="394" fill="#94a3b8" font-family="system-ui,Segoe UI,sans-serif" font-size="22">100% Free Offline Core · Optional Multi-API BYOK (Gemini / OpenRouter / OpenAI / Claude / DeepSeek)</text>
+  <g transform="translate(82,462)">
+    <rect x="0" y="0" width="196" height="44" rx="10" fill="#141f34" stroke="#34d399" stroke-opacity="0.5"/>
+    <text x="98" y="28" text-anchor="middle" fill="#34d399" font-family="system-ui,Segoe UI,sans-serif" font-size="16" font-weight="700">ZERO-API OFFLINE</text>
+    <rect x="214" y="0" width="212" height="44" rx="10" fill="#141f34" stroke="#38bdf8" stroke-opacity="0.5"/>
+    <text x="320" y="28" text-anchor="middle" fill="#38bdf8" font-family="system-ui,Segoe UI,sans-serif" font-size="16" font-weight="700">PRIVACY-FIRST BYOK</text>
+    <rect x="444" y="0" width="212" height="44" rx="10" fill="#141f34" stroke="#fbbf24" stroke-opacity="0.5"/>
+    <text x="550" y="28" text-anchor="middle" fill="#fbbf24" font-family="system-ui,Segoe UI,sans-serif" font-size="16" font-weight="700">DESKTOP + MOBILE PWA</text>
+  </g>
+  <text x="82" y="576" fill="#64748b" font-family="system-ui,Segoe UI,sans-serif" font-size="16">Unofficial community tool by Valentine · Infinity &amp; N5 data © Corvus Belli S.L.</text>
+</svg>

@@ -1,0 +1,166 @@
+{
+  "season": "ITS Season 18: Overheat (2026-2027)",
+  "highlights": "1) 20 official tournament missions return, adding 4 brand-new scenarios: Neutralization, Data-Harvest, The Dig, and Double Bind (asymmetric objective selection).\n2) TEAM-OPs expansion replaces single-model Spec-Ops, allowing custom elite squads with bonus Haris fireteam options.\n3) Key-Ops removed from Direct Action missions; Treasure Hunters retired; Tactical Supports suspended.\n4) 2026-09 Hotfix: The Dig console action renamed to Analyze Hyperthermal Tech; Double Bind antennas can be operated by Engineer/GizmoKit and primary objectives are picked right when choosing Deployment; Crossing Lines omits HVT and the Classified Deck.",
+  "missions": [
+    {
+      "name": "Akial Interference",
+      "dz": "12\"",
+      "classifieds": 2,
+      "keyRoles": ["Hacker", "Specialist", "Midfield Control"],
+      "isNew": false,
+      "summary": "Midfield console activations and zone interference — expect heavy forward-deployed Specialists and Repeater/Hacker nets."
+    },
+    {
+      "name": "Annihilation",
+      "dz": "12\"",
+      "classifieds": 2,
+      "keyRoles": ["Killing Power", "Lt Hunting", "Survival"],
+      "isNew": false,
+      "summary": "Pure attrition plus Lieutenant hunting and survival. Expect heavily protected Lts, Chain of Command backups, and lethal HD snipers or drop troops."
+    },
+    {
+      "name": "Area of Interest",
+      "dz": "12\"",
+      "classifieds": 2,
+      "keyRoles": ["Zone Control", "Specialist", "TAG/HI"],
+      "isNew": false,
+      "summary": "Multi-round zone dominance — heavy high-cost anchors and Turn-3 Hidden Deployment / Airborne zone-stealers are prime suspects."
+    },
+    {
+      "name": "Battleground",
+      "dz": "12\"",
+      "classifieds": 2,
+      "keyRoles": ["Zone Control", "Killing Power", "Classifieds"],
+      "isNew": false,
+      "summary": "Frontline zone control and midfield firefights — Forward Deployment and Infiltration camo pieces dominate early sightlines."
+    },
+    {
+      "name": "B-Pong",
+      "dz": "12\"",
+      "classifieds": 2,
+      "keyRoles": ["Fast Runners", "Specialist", "Midfield"],
+      "isNew": false,
+      "summary": "High-mobility objective relay — watch for midfield Minelayers locking delivery lanes and fast flanking runners."
+    },
+    {
+      "name": "Corporate Appropriation",
+      "dz": "12\"",
+      "classifieds": 2,
+      "keyRoles": ["Engineer", "GizmoKit", "Anti-Materiel"],
+      "isNew": false,
+      "summary": "Antenna manipulation and sabotage — Engineers, GizmoKits, and D-Charges carry huge scoring weight."
+    },
+    {
+      "name": "Critical Intervention",
+      "dz": "12\"",
+      "classifieds": 2,
+      "keyRoles": ["Specialist", "Midfield"],
+      "isNew": false,
+      "summary": "Rapid multi-node activations — midfield Camo Specialists and anti-infiltration minefields define deployment."
+    },
+    {
+      "name": "Crossing Lines",
+      "dz": "12\"",
+      "classifieds": 0,
+      "keyRoles": ["Advancing Troops", "Zone Control", "Airborne/Infiltration"],
+      "isNew": false,
+      "summary": "[ITS18 Hotfix] No HVT and no Classified Deck! Pure forward push, zone control, and attrition — Airborne & Infiltration threats spike."
+    },
+    {
+      "name": "Cutthroat",
+      "dz": "12\"",
+      "classifieds": 2,
+      "keyRoles": ["Assassination", "Lt/HVT Hunting", "Infiltration"],
+      "isNew": false,
+      "summary": "High-value target assassination — expect Impersonators, Superior Infiltrators, Hidden Deployment assassins, and Combat Jump flankers."
+    },
+    {
+      "name": "Data-Harvest",
+      "dz": "12\"",
+      "classifieds": 2,
+      "keyRoles": ["Hacker", "Specialist", "Forward Deployment"],
+      "isNew": true,
+      "summary": "[New in ITS18] Shinju data-node harvesting — strongly favors multiple Specialists, Hackers, and forward-deployed Camo blockers."
+    },
+    {
+      "name": "Double Bind",
+      "dz": "12\"",
+      "classifieds": 2,
+      "keyRoles": ["Engineer", "GizmoKit", "Flexible Specialists"],
+      "isNew": true,
+      "summary": "[New in ITS18 + Hotfix] Asymmetric scenario: primary objective group is chosen when picking Deployment, and antennas accept Engineer/GizmoKit. Your opponent's objective pick telegraphs their hidden list!"
+    },
+    {
+      "name": "Evacuation",
+      "dz": "12\"",
+      "classifieds": 2,
+      "keyRoles": ["Specialist", "Escort", "Smoke/Mobility"],
+      "isNew": false,
+      "summary": "VIP escort and extraction — Smoke cover, high mobility, and midfield Mines/Perimeter traps are top priorities."
+    },
+    {
+      "name": "Hardlock",
+      "dz": "12\"",
+      "classifieds": 2,
+      "keyRoles": ["Zone Control", "Hacker", "Specialist"],
+      "isNew": false,
+      "summary": "Locking down central objectives — expect dense Hacker networks, Deployable Repeaters, and forward-deployed midfield anchors."
+    },
+    {
+      "name": "Last Launch",
+      "dz": "12\"",
+      "classifieds": 2,
+      "keyRoles": ["Specialist", "Center Control", "Zone Control"],
+      "isNew": false,
+      "summary": "Central launchpad brawl — midfield Infiltration specialists and layered Minefields are staples."
+    },
+    {
+      "name": "Neutralization",
+      "dz": "12\"",
+      "classifieds": 2,
+      "keyRoles": ["Specialist", "Anti-Threat", "Midfield"],
+      "isNew": true,
+      "summary": "[New in ITS18] Debuted at Interplanetario — rewards aggressive threat neutralization and resilient frontline clearers."
+    },
+    {
+      "name": "Uplink Center",
+      "dz": "12\"",
+      "classifieds": 2,
+      "keyRoles": ["Specialist", "Midfield Control", "Hacker"],
+      "isNew": false,
+      "summary": "Contested midfield antennas and uplinks — forward-deployed/infiltrating Specialists and Mine screening appear constantly."
+    },
+    {
+      "name": "Provisioning",
+      "dz": "12\"",
+      "classifieds": 2,
+      "keyRoles": ["Specialist", "Carry Objectives", "Fast Units"],
+      "isNew": false,
+      "summary": "Supply-box looting and carrier protection — classic territory for infiltrating box-openers and Hidden Deployment ambushers guarding crates."
+    },
+    {
+      "name": "Resilience Operations",
+      "dz": "12\"",
+      "classifieds": 2,
+      "keyRoles": ["Balanced Roster", "Specialists", "Survival"],
+      "isNew": false,
+      "summary": "Drawn multi-objective mix — lists are usually well-rounded, so keep an eye out for flex hidden pieces."
+    },
+    {
+      "name": "Superiority",
+      "dz": "12\"",
+      "classifieds": 2,
+      "keyRoles": ["Zone Control", "High Cost Models", "Specialists"],
+      "isNew": false,
+      "summary": "Four-quadrant scoring plus center console — late-game HD, Airborne, and high-cost heavy pieces swinging quadrants on Turn 3 are extremely common."
+    },
+    {
+      "name": "The Dig",
+      "dz": "12\"",
+      "classifieds": 2,
+      "keyRoles": ["Specialist", "Midfield Control", "Close Quarters"],
+      "isNew": true,
+      "summary": "[New in ITS18 + Hotfix] Console action renamed to Analyze Hyperthermal Tech — tight close/mid-range contest loaded with Camo Specialists and Mines."
+    }
+  ]
+}

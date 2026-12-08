@@ -1,0 +1,155 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta
+      name="viewport"
+      content="width=device-width, initial-scale=1.0, viewport-fit=cover"
+    />
+    <meta name="theme-color" content="#090e1a" />
+    <meta name="apple-mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+    <meta name="apple-mobile-web-app-title" content="INFI-TAC" />
+    <meta
+      name="description"
+      content="Free, offline-capable Infinity N5.3 + ITS Season 18 Courtesy List analyzer, Lieutenant shell-game auditor, camo/mine marker solver, and optional multi-API BYOK tactical co-pilot."
+    />
+    <meta property="og:type" content="website" />
+    <meta property="og:url" content="https://infitac.pages.dev/" />
+    <meta property="og:title" content="INFI-TAC · Infinity N5.3 Courtesy List & Marker Solver" />
+    <meta
+      property="og:description"
+      content="100% deterministic Infinity N5.3 dark-list math, Lieutenant shell-game audit, camo/mine/decoy deduction across all 46 factions. Free, offline PWA, optional BYOK AI."
+    />
+    <meta property="og:image" content="https://infitac.pages.dev/icons/og-card.svg" />
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta name="twitter:title" content="INFI-TAC · Infinity N5.3 Courtesy List & Marker Solver" />
+    <meta
+      name="twitter:description"
+      content="Deterministic Infinity N5.3 Courtesy List & Camo Marker Solver (46 factions, ITS18, offline PWA, optional multi-API BYOK)."
+    />
+    <title>INFI-TAC · Infinity N5.3 Courtesy List &amp; Marker Solver</title>
+    <link rel="manifest" href="./manifest.webmanifest" />
+    <link rel="icon" type="image/svg+xml" href="./icons/icon.svg" />
+    <link rel="apple-touch-icon" href="./icons/icon-192.png" />
+    <link rel="stylesheet" href="./styles/app.css" />
+  </head>
+  <body>
+    <div id="app" class="app-shell">
+      <header class="topbar">
+        <div class="topbar-left">
+          <img src="./icons/icon.svg" alt="" class="brand-icon" />
+          <div class="brand-meta">
+            <div class="brand-title">
+              INFI-TAC <span class="badge-n5">N5.3 · ITS18</span>
+            </div>
+            <div id="topbar-sub" class="brand-sub">No opponent Courtesy List loaded</div>
+          </div>
+        </div>
+        <div class="topbar-right">
+          <button
+            id="theme-toggle-btn"
+            type="button"
+            class="icon-btn"
+            title="Toggle Dark Tactical / Daylight High-Contrast"
+            aria-label="Toggle color theme"
+          >
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <circle cx="12" cy="12" r="4"></circle>
+              <path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"></path>
+            </svg>
+          </button>
+          <button
+            id="api-status-pill"
+            type="button"
+            class="pill pill-muted pill-btn"
+            title="Click to switch Fast/Deep mode or connect a BYOK AI provider"
+          >
+            Offline Core
+          </button>
+        </div>
+      </header>
+
+      <div class="workspace-frame">
+        <nav class="bottom-nav" role="tablist" aria-label="Main Navigation">
+          <button class="nav-btn active" data-tab="import" role="tab" aria-selected="true">
+            <span class="nav-ico" aria-hidden="true">
+              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path>
+                <polyline points="14 2 14 8 20 8"></polyline>
+                <line x1="16" y1="13" x2="8" y2="13"></line>
+                <line x1="16" y1="17" x2="8" y2="17"></line>
+              </svg>
+            </span>
+            <span class="nav-lbl">Import</span>
+          </button>
+          <button class="nav-btn" data-tab="intel" role="tab" aria-selected="false">
+            <span class="nav-ico" aria-hidden="true">
+              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <circle cx="12" cy="12" r="9"></circle>
+                <circle cx="12" cy="12" r="4"></circle>
+                <line x1="12" y1="2" x2="12" y2="5"></line>
+                <line x1="12" y1="19" x2="12" y2="22"></line>
+                <line x1="2" y1="12" x2="5" y2="12"></line>
+                <line x1="19" y1="12" x2="22" y2="12"></line>
+              </svg>
+            </span>
+            <span class="nav-lbl">Intel</span>
+          </button>
+          <button class="nav-btn" data-tab="query" role="tab" aria-selected="false">
+            <span class="nav-ico" aria-hidden="true">
+              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"></polygon>
+              </svg>
+            </span>
+            <span class="nav-lbl">Solver</span>
+          </button>
+          <button class="nav-btn" data-tab="rules" role="tab" aria-selected="false">
+            <span class="nav-ico" aria-hidden="true">
+              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"></path>
+                <path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"></path>
+              </svg>
+            </span>
+            <span class="nav-lbl">Rules</span>
+          </button>
+          <button class="nav-btn" data-tab="settings" role="tab" aria-selected="false">
+            <span class="nav-ico" aria-hidden="true">
+              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <circle cx="12" cy="12" r="3"></circle>
+                <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"></path>
+              </svg>
+            </span>
+            <span class="nav-lbl">Settings</span>
+            <span id="nav-settings-dot" class="nav-update-dot hidden" aria-hidden="true"></span>
+          </button>
+          <div class="sidebar-footer">
+            <div class="sidebar-foot-title">46 N5.3 Factions</div>
+            <div class="sidebar-foot-sub">Offline Core · BYOK AI</div>
+            <div class="sidebar-foot-sub">by Valentine · MIT</div>
+          </div>
+        </nav>
+
+        <main id="main-view" class="main-view" aria-live="polite">
+          <div class="loading-box">Loading Infinity N5.3 tactical database...</div>
+        </main>
+      </div>
+    </div>
+
+    <div id="global-drop-overlay" class="global-drop-overlay hidden" aria-hidden="true">
+      <div class="global-drop-card">
+        <div style="font-size:20px; font-weight:800; color:var(--cyan)">Drop Infinity Army PDF or Screenshot</div>
+        <div class="muted" style="margin-top:6px">Parses Courtesy Lists locally in &lt;100ms — or uses your connected Vision AI for scanned sheets</div>
+      </div>
+    </div>
+
+    <div id="pwa-update-banner" class="pwa-update-banner hidden" role="status">
+      <span>New INFI-TAC update is available.</span>
+      <button id="btn-pwa-reload" type="button" class="btn btn-xs btn-primary">Reload</button>
+    </div>
+
+    <div id="modal-root" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-label="AI Setup & Guide"></div>
+    <div id="toast" class="toast hidden" role="status"></div>
+    <script type="module" src="./src/main.js"></script>
+  </body>
+</html>

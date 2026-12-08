@@ -1,0 +1,13 @@
+{
+  "name": "infi-tac-global",
+  "version": "2.0.0",
+  "license": "MIT",
+  "type": "module",
+  "author": "Valentine <1531349142@qq.com>",
+  "description": "Infinity N5.3 + ITS Season 18 deterministic Courtesy List analyzer, marker solver, and multi-API BYOK tactical co-pilot (Web & PWA)",
+  "scripts": {
+    "test": "node --test tests/*.test.mjs",
+    "start": "python -m http.server 8088 --bind 0.0.0.0",
+    "sync-factions": "python scripts/sync_factions.py"
+  }
+}
