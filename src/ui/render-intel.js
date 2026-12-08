@@ -5,6 +5,7 @@
  */
 
 import { escapeHtml, splitBilingualUnitName } from './markdown.js';
+import { L } from '../i18n/index.js';
 import { getFactionData, flattenFactionOptions } from '../data/db.js';
 import { getOptionAvaRemaining, isDeploymentPhaseCombatJump } from '../engine/match-state.js';
 import { analyzeLieutenants } from '../engine/lt-analyzer.js';
@@ -501,13 +502,13 @@ export async function renderIntelTab(container, app) {
 
   const radarBucketsHtml = radar
     ? [
-        renderRadarBucket('Hidden Deployment (HD)', 'pill-red', radar.hiddenDeployment, 'hd'),
-        renderRadarBucket('Camo / Infiltration', 'pill-amber', radar.camoAndInfil, 'camo'),
-        renderRadarBucket('Minelayers', 'pill-amber', radar.minelayers, 'minelayer'),
-        renderRadarBucket('Decoy / Holoprojector / HoloMask', 'pill-cyan', radar.decoysAndHolo, 'decoys'),
-        renderRadarBucket('Impersonation (IMP)', 'pill-red', radar.impersonators, 'imp'),
-        renderRadarBucket('Deploy-Phase Drop Beacons (T1 Order)', 'pill-green', radar.deploymentPhaseDrops, 'deployment_drop'),
-        renderRadarBucket('Airborne / Parachutist (AD)', 'pill-cyan', radar.airborne, 'airborne'),
+        renderRadarBucket(L('Hidden Deployment (HD)', '隐藏部署（HD · 桌下伏兵）'), 'pill-red', radar.hiddenDeployment, 'hd'),
+        renderRadarBucket(L('Camo / Infiltration', '迷彩 / 渗透（桌上迷彩标）'), 'pill-amber', radar.camoAndInfil, 'camo'),
+        renderRadarBucket(L('Minelayers', '开局布雷手（Minelayer）'), 'pill-amber', radar.minelayers, 'minelayer'),
+        renderRadarBucket(L('Decoy / Holoprojector / HoloMask', '诱饵 / 全息投影 / 全息伪装'), 'pill-cyan', radar.decoysAndHolo, 'decoys'),
+        renderRadarBucket(L('Impersonation (IMP)', '冒充渗透（IMP）'), 'pill-red', radar.impersonators, 'imp'),
+        renderRadarBucket(L('Deploy-Phase Drop Beacons (T1 Order)', '部署阶段空投桩（T1 产常规令）'), 'pill-green', radar.deploymentPhaseDrops, 'deployment_drop'),
+        renderRadarBucket(L('Airborne / Parachutist (AD)', '空降 / 伞降单位（AD）'), 'pill-cyan', radar.airborne, 'airborne'),
       ]
         .filter(Boolean)
         .join('')
@@ -737,17 +738,17 @@ export async function renderIntelTab(container, app) {
       <div class="order-strip">
         <div class="row-between">
           <div style="min-width:0; flex:1">
-            <div style="font-size:13.5px; font-weight:800; color:var(--text-strong)">Observed Opponent Order Pool</div>
+            <div style="font-size:13.5px; font-weight:800; color:var(--text-strong)">${L('Observed Opponent Order Pool', '实测对手桌面指令池')}</div>
             ${
               hasAnyOrder
                 ? `<div class="row-wrap" style="margin-top:5px">${summaryPills.join('')}</div>`
-                : '<div class="muted" style="margin-top:2px">Going First T1? Leave blank until opponent counts orders.</div>'
+                : `<div class="muted" style="margin-top:2px">${L('Going First T1? Leave blank until opponent counts orders.', '我方先手 T1 留空即可，待对手回合亮出指令池再录入。')}</div>`
             }
           </div>
           <div class="row" style="gap:6px; flex-shrink:0">
-            ${hasAnyOrder ? '<button class="btn btn-xs btn-ghost" id="btn-clear-orders">Clear</button>' : ''}
+            ${hasAnyOrder ? `<button class="btn btn-xs btn-ghost" id="btn-clear-orders">${L('Clear', '清空')}</button>` : ''}
             <button class="btn btn-sm ${uiState.ordersDrawerOpen ? '' : 'btn-tinted'}" id="btn-toggle-orders">
-              ${uiState.ordersDrawerOpen ? 'Hide' : hasAnyOrder ? 'Edit' : '+ Log Orders'}
+              ${uiState.ordersDrawerOpen ? L('Hide', '收起') : hasAnyOrder ? L('Edit', '修改') : L('+ Log Orders', '+ 录入指令')}
             </button>
           </div>
         </div>
@@ -806,11 +807,11 @@ export async function renderIntelTab(container, app) {
       ? `
         <div class="budget-ribbon">
           <div class="budget-ribbon-stats">
-            <span class="br-item">Rem <span class="br-val ${b.remainingPtsMax >= 25 ? 'warn' : 'cyan'}">${ptsStr} PT</span></span>
+            <span class="br-item">${L('Rem', '余分')} <span class="br-val ${b.remainingPtsMax >= 25 ? 'warn' : 'cyan'}">${ptsStr} PT</span></span>
             <span class="br-item">· SWC <span class="br-val cyan">${swcStr}</span></span>
-            <span class="br-item">· <span class="br-val ${b.orderGapTotal > 0 ? 'danger' : ''}">${isBlindT1 ? 'T1 Blind' : `${b.orderGapTotal} hidden ord`}</span></span>
+            <span class="br-item">· <span class="br-val ${b.orderGapTotal > 0 ? 'danger' : ''}">${isBlindT1 ? L('T1 Blind', '先手盲态') : `${b.orderGapTotal} ${L('hidden ord', '暗面令差')}`}</span></span>
           </div>
-          <button class="btn btn-xs btn-tinted" id="btn-intel-to-query">Marker Solver →</button>
+          <button class="btn btn-xs btn-tinted" id="btn-intel-to-query">${L('Marker Solver →', '去排雷 →')}</button>
         </div>
       `
       : '';
@@ -818,7 +819,7 @@ export async function renderIntelTab(container, app) {
   const overviewHtml = `
     ${
       viewMode === 'self_audit'
-        ? '<div class="alert alert-info" style="margin-bottom:12px"><strong>Opponent Perspective Simulation:</strong> Your Lieutenant tags are masked to show exactly what an opponent can deduce from your Courtesy List.</div>'
+        ? `<div class="alert alert-info" style="margin-bottom:12px"><strong>${L('Opponent Perspective Simulation:', '对手视角暗表自查：')}</strong> ${L('Your Lieutenant tags are masked to show exactly what an opponent can deduce from your Courtesy List.', '已隐去你的尉官标记，还原对手看你暗表时能直接反推的破绽。')}</div>`
         : ''
     }
 
@@ -826,22 +827,22 @@ export async function renderIntelTab(container, app) {
       <div class="grid-3">
         <div class="metric-box ${b.remainingPtsMax >= 25 ? 'accent-warn' : ''}">
           <div class="metric-val ${b.remainingPtsMax >= 25 ? 'warn' : ''}">${ptsStr}</div>
-          <div class="metric-lbl">Est. Hidden PTS</div>
+          <div class="metric-lbl">${L('Est. Hidden PTS', '估算暗面分值')}</div>
         </div>
         <div class="metric-box">
           <div class="metric-val">${swcStr}</div>
-          <div class="metric-lbl">Remaining SWC</div>
+          <div class="metric-lbl">${L('Remaining SWC', '剩余可用 SWC')}</div>
         </div>
         <div class="metric-box ${b.orderGapTotal > 0 ? 'accent-danger' : ''}">
-          <div class="metric-val ${b.orderGapTotal > 0 ? 'danger' : ''}">${isBlindT1 ? 'Blind' : b.orderGapTotal}</div>
-          <div class="metric-lbl">${isBlindT1 ? 'Going-First T1' : 'Hidden Order Gap'}</div>
+          <div class="metric-val ${b.orderGapTotal > 0 ? 'danger' : ''}">${isBlindT1 ? L('Blind', '盲态') : b.orderGapTotal}</div>
+          <div class="metric-lbl">${isBlindT1 ? L('Going-First T1', '先手未见令') : L('Hidden Order Gap', '暗面产令缺口')}</div>
         </div>
       </div>
 
       <div class="tag-row" style="margin-top:9px">
-        <span class="tag">Visible ${b.visiblePtsMin === b.visiblePtsMax ? b.visiblePtsMin : `${b.visiblePtsMin}–${b.visiblePtsMax}`}/${b.maxPoints} PT</span>
-        <span class="tag">${b.visibleCount} models · ${b.itsSlotsRemaining} ITS slots left</span>
-        ${b.visibleTacAwareCount ? `<span class="tag tag-cyan">Visible TA +${b.visibleTacAwareCount}</span>` : ''}
+        <span class="tag">${L('Visible', '明面')} ${b.visiblePtsMin === b.visiblePtsMax ? b.visiblePtsMin : `${b.visiblePtsMin}–${b.visiblePtsMax}`}/${b.maxPoints} PT</span>
+        <span class="tag">${b.visibleCount} ${L('models', '明面单位')} · ${b.itsSlotsRemaining} ${L('ITS slots left', '个 ITS 剩坑')}</span>
+        ${b.visibleTacAwareCount ? `<span class="tag tag-cyan">${L('Visible TA', '明面 TA')} +${b.visibleTacAwareCount}</span>` : ''}
         ${groupGapPills}
       </div>
 
@@ -866,25 +867,25 @@ export async function renderIntelTab(container, app) {
     <div class="desktop-grid-2">
       <div class="card">
         <div class="card-title">
-          <span>Lieutenant Audit · ${escapeHtml(factionData.name)}</span>
-          <span class="pill pill-muted">${analysis.visibleCandidates.length} vis · ${analysis.hiddenCandidates.length} hid</span>
+          <span>${L('Lieutenant Audit', '尉官排查')} · ${escapeHtml(factionData.name)}</span>
+          <span class="pill pill-muted">${analysis.visibleCandidates.length} ${L('vis', '明')} · ${analysis.hiddenCandidates.length} ${L('hid', '暗')}</span>
         </div>
         ${
           analysis.explicitLt
-            ? `<div class="alert alert-warn">Explicit Lt in Full List: <strong>${escapeHtml(analysis.explicitLt.unitName)}</strong> (${analysis.explicitLt.pts} PT / ${analysis.explicitLt.swc} SWC)</div>`
+            ? `<div class="alert alert-warn">${L('Explicit Lt in Full List:', '明表直接标注尉官：')} <strong>${escapeHtml(analysis.explicitLt.unitName)}</strong> (${analysis.explicitLt.pts} PT / ${analysis.explicitLt.swc} SWC)</div>`
             : ''
         }
-        <div class="section-label" style="margin-top:2px">Visible Candidates</div>
+        <div class="section-label" style="margin-top:2px">${L('Visible Candidates', '明面尉官候选')}</div>
         ${visibleLtHtml}
         ${
           analysis.eliminatedByWeapon?.length
             ? `<details style="margin-top:10px">
-                <summary>Eliminated by Visible Weapons / Orders (${analysis.eliminatedByWeapon.length})</summary>
+                <summary>${L('Eliminated by Visible Weapons / Orders', '已由明面武器/指令排除')} (${analysis.eliminatedByWeapon.length})</summary>
                 <div class="text-body" style="margin-top:6px">
                   ${analysis.eliminatedByWeapon
                     .map(
                       (x) =>
-                        `• <strong>${escapeHtml(x.unitName)}</strong> (visible ${escapeHtml(x.visibleWeapons.join(', '))} ≠ Lt ${escapeHtml(x.ltWeapons.join(', '))})`
+                        `• <strong>${escapeHtml(x.unitName)}</strong> (${L('visible', '明面')} ${escapeHtml(x.visibleWeapons.join(', '))} ≠ Lt ${escapeHtml(x.ltWeapons.join(', '))})`
                     )
                     .join('<br>')}
                 </div>
@@ -892,23 +893,23 @@ export async function renderIntelTab(container, app) {
             : ''
         }
         <details ${analysis.visibleCandidates.length === 0 ? 'open' : ''} style="margin-top:10px">
-          <summary>Hidden / Camo / HoloMask Lt Candidates (${analysis.hiddenCandidates.length})</summary>
+          <summary>${L('Hidden / Camo / HoloMask Lt Candidates', '暗面 / 迷彩 / 全息伪装尉官候选')} (${analysis.hiddenCandidates.length})</summary>
           <div style="margin-top:8px">${hiddenLtHtml}</div>
         </details>
       </div>
 
       <div class="card">
-        <div class="card-title"><span>Chain of Command (CoC) &amp; Deception Alerts</span></div>
+        <div class="card-title"><span>${L('Chain of Command (CoC) & Deception Alerts', '指挥链（CoC）与欺骗警报')}</span></div>
         ${alertsHtml}
         ${
           analysis.eliminatedCocByWeapon?.length
             ? `<details style="margin-top:8px">
-                <summary>Eliminated Non-CoC Models (${analysis.eliminatedCocByWeapon.length})</summary>
+                <summary>${L('Eliminated Non-CoC Models', '武器已排除非 CoC 单位')} (${analysis.eliminatedCocByWeapon.length})</summary>
                 <div class="text-body" style="margin-top:6px">
                   ${analysis.eliminatedCocByWeapon
                     .map(
                       (x) =>
-                        `• <strong>${escapeHtml(x.unitName)}</strong> (visible ${escapeHtml(x.visibleWeapons.join(', '))} ≠ CoC ${escapeHtml(x.cocWeapons.join(', '))})`
+                        `• <strong>${escapeHtml(x.unitName)}</strong> (${L('visible', '明面')} ${escapeHtml(x.visibleWeapons.join(', '))} ≠ CoC ${escapeHtml(x.cocWeapons.join(', '))})`
                     )
                     .join('<br>')}
                 </div>
@@ -922,26 +923,29 @@ export async function renderIntelTab(container, app) {
   const radarViewHtml = `
     <div class="card">
       <div class="card-title">
-        <span>Hidden Threat Radar</span>
+        <span>${L('Hidden Threat Radar', '暗面威胁雷达')}</span>
         <span class="pill pill-amber">${escapeHtml(factionData.name)}</span>
       </div>
       <div class="muted" style="margin-bottom:10px">
-        Filtered by remaining PTS, SWC, and AVA. <strong>Tap any unit row</strong> to inspect full stats, weapon loadouts, or log a mid-game reveal.
+        ${L(
+          'Filtered by remaining PTS, SWC, and AVA. <strong>Tap any unit row</strong> to inspect full stats, weapon loadouts, or log a mid-game reveal.',
+          '已按剩余分值、SWC 与 AVA 实时过滤。<strong>点任意兵种行</strong>即可查看完整属性、武器档位或一键登记局中翻标。'
+        )}
       </div>
       ${
         isAiConfigured(app.settings)
-          ? '<button class="btn btn-primary btn-block" id="btn-ai-deep-read" style="margin-bottom:12px">Ask AI Co-Pilot for Full Courtesy List Breakdown</button>'
+          ? `<button class="btn btn-primary btn-block" id="btn-ai-deep-read" style="margin-bottom:12px">${L('Ask AI Co-Pilot for Full Courtesy List Breakdown', '让 AI 深度拆解整套对手暗表')}</button>`
           : ''
       }
       <div class="desktop-grid-2">
         ${
           radarBucketsHtml ||
-          '<div class="muted" style="padding:12px 0; text-align:center">No additional hidden / Airborne / Camo threats fit remaining budget.</div>'
+          `<div class="muted" style="padding:12px 0; text-align:center">${L('No additional hidden / Airborne / Camo threats fit remaining budget.', '当前剩余预算内无更多暗面 / 空降 / 迷彩威胁。')}</div>`
         }
       </div>
       ${
         radar?.excludedVisibleMinelayers?.length
-          ? `<div class="alert alert-info" style="margin-top:12px">Visible models excluded from Minelayer by open weapons: ${escapeHtml(radar.excludedVisibleMinelayers.join('; '))}</div>`
+          ? `<div class="alert alert-info" style="margin-top:12px">${L('Visible models excluded from Minelayer by open weapons:', '明面武器已排除非布雷单位：')} ${escapeHtml(radar.excludedVisibleMinelayers.join('; '))}</div>`
           : ''
       }
     </div>
@@ -951,18 +955,18 @@ export async function renderIntelTab(container, app) {
     <div class="desktop-grid-2">
       <div class="card">
         <div class="card-title">
-          <span>Logged Mid-Game Reveals</span>
-          <span class="pill pill-cyan">${revealedCount} logged</span>
+          <span>${L('Logged Mid-Game Reveals', '已登记局中翻标')}</span>
+          <span class="pill pill-cyan">${revealedCount} ${L('logged', '条')}</span>
         </div>
         ${revealedListHtml}
       </div>
 
       <div class="card">
         <div class="card-title">
-          <span>Log Newly Revealed Trooper</span>
-          <button class="btn btn-xs btn-tinted" id="btn-verbal-reveal">Log via Chat</button>
+          <span>${L('Log Newly Revealed Trooper', '登记新翻出 / 空降单位')}</span>
+          <button class="btn btn-xs btn-tinted" id="btn-verbal-reveal">${L('Log via Chat', '口语登记')}</button>
         </div>
-        <input id="reveal-search" class="input" placeholder="Search unit name, skill, or weapon (e.g. Fiday, Noctifer, Parachutist)..." value="${escapeHtml(revealSearch)}" style="margin-bottom:8px" />
+        <input id="reveal-search" class="input" placeholder="${L('Search unit name, skill, or weapon (e.g. Fiday, Noctifer, Parachutist)...', '搜索兵种名、技能或武器（如 Fiday、Noctifer、伞兵）...')}" value="${escapeHtml(revealSearch)}" style="margin-bottom:8px" />
         <div id="reveal-picker-list">${revealPickerHtml}</div>
       </div>
     </div>
@@ -972,16 +976,16 @@ export async function renderIntelTab(container, app) {
     ${stickyRibbonHtml}
 
     <div class="seg-bar">
-      <button class="seg-btn ${viewMode === 'enemy' ? 'active' : ''}" data-imode="enemy">Enemy Courtesy Intel</button>
-      <button class="seg-btn ${viewMode === 'self_audit' ? 'active' : ''}" data-imode="self_audit">Self-Audit My List</button>
+      <button class="seg-btn ${viewMode === 'enemy' ? 'active' : ''}" data-imode="enemy">${L('Enemy Courtesy Intel', '敌方暗表情报')}</button>
+      <button class="seg-btn ${viewMode === 'self_audit' ? 'active' : ''}" data-imode="self_audit">${L('Self-Audit My List', '己方暗表自查')}</button>
     </div>
 
     ${
       viewMode === 'enemy'
         ? `<div class="seg-bar seg-3">
-            <button class="seg-btn ${subTab === 'overview' ? 'active' : ''}" data-isub="overview">Overview &amp; Lt</button>
-            <button class="seg-btn ${subTab === 'radar' ? 'active' : ''}" data-isub="radar">Threat Radar (${radarCount})</button>
-            <button class="seg-btn ${subTab === 'reveal' ? 'active' : ''}" data-isub="reveal">Reveal Log (${revealedCount})</button>
+            <button class="seg-btn ${subTab === 'overview' ? 'active' : ''}" data-isub="overview">${L('Overview & Lt', '总览与尉官')}</button>
+            <button class="seg-btn ${subTab === 'radar' ? 'active' : ''}" data-isub="radar">${L('Threat Radar', '威胁雷达')} (${radarCount})</button>
+            <button class="seg-btn ${subTab === 'reveal' ? 'active' : ''}" data-isub="reveal">${L('Reveal Log', '翻标记录')} (${revealedCount})</button>
           </div>`
         : ''
     }

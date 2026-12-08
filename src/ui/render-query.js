@@ -7,6 +7,7 @@
  */
 
 import { escapeHtml, renderMarkdown } from './markdown.js';
+import { L, isZh } from '../i18n/index.js';
 import { getFactionData } from '../data/db.js';
 import { computeBudgetSnapshot } from '../engine/match-state.js';
 import { solveMarkerQuery, ZONE_LABELS } from '../engine/marker-solver.js';
@@ -15,26 +16,30 @@ import { runHarnessTurn, formatLocalDeterministicAnswer } from '../harness/orche
 import { isAiConfigured } from '../ai/provider-client.js';
 import { showUnitInspectPopover } from './render-intel.js';
 
-const ZONES = [
-  { id: 'dz', label: '0–12" DZ' },
-  { id: 'fd4', label: '12–16" FD+4' },
-  { id: 'fd8', label: '16–20" FD+8' },
-  { id: 'mid_own', label: '20–24" Infil' },
-  { id: 'outside_dz', label: '12–24" Midfield' },
-  { id: 'enemy_half', label: '>24" Crossed' },
-  { id: 'any', label: 'Whole Table' },
-  { id: 'airborne', label: 'Airborne / AD' },
-];
+function getZones() {
+  return [
+    { id: 'dz', label: L('0–12" DZ', '0–12" 部署区') },
+    { id: 'fd4', label: L('12–16" FD+4', '12–16" 前布+4') },
+    { id: 'fd8', label: L('16–20" FD+8', '16–20" 前布+8') },
+    { id: 'mid_own', label: L('20–24" Infil', '20–24" 己半场渗透') },
+    { id: 'outside_dz', label: L('12–24" Midfield', '12–24" 部署区外') },
+    { id: 'enemy_half', label: L('>24" Crossed', '>24" 过中线') },
+    { id: 'any', label: L('Whole Table', '全图不限') },
+    { id: 'airborne', label: L('Airborne / AD', '空降 / 伞降') },
+  ];
+}
 
-const MARKER_TYPES = [
-  { id: 'camo', label: 'Camo Marker' },
-  { id: 'decoy', label: 'Decoy' },
-  { id: 'perimeter', label: 'Perimeter / Open' },
-  { id: 'hd', label: 'Hidden (HD)' },
-  { id: 'holo', label: 'Holo' },
-  { id: 'imp', label: 'IMP' },
-  { id: 'any', label: 'Any' },
-];
+function getMarkerTypes() {
+  return [
+    { id: 'camo', label: L('Camo Marker', '迷彩标') },
+    { id: 'decoy', label: L('Decoy', '诱饵') },
+    { id: 'perimeter', label: L('Perimeter / Open', '明面警戒物') },
+    { id: 'hd', label: L('Hidden (HD)', '隐藏部署') },
+    { id: 'holo', label: L('Holo', '全息') },
+    { id: 'imp', label: L('IMP', '冒充') },
+    { id: 'any', label: L('Any', '不限') },
+  ];
+}
 
 const SILHOUETTES = [
   { val: 2, label: 'S2' },
@@ -49,12 +54,14 @@ const SILHOUETTES = [
   { val: 0, label: 'S0' },
 ];
 
-const MIMETISMS = [
-  { val: null, label: 'Unknown' },
-  { val: 0, label: 'Mim 0 (No Mines)' },
-  { val: -3, label: 'Mim -3 (Incl. Mines)' },
-  { val: -6, label: 'Mim -6 (No Mines)' },
-];
+function getMimetisms() {
+  return [
+    { val: null, label: L('Unknown', '未知') },
+    { val: 0, label: L('Mim 0 (No Mines)', '无拟态（排雷）') },
+    { val: -3, label: L('Mim -3 (Incl. Mines)', '拟态 -3（含雷）') },
+    { val: -6, label: L('Mim -6 (No Mines)', '拟态 -6（排雷）') },
+  ];
+}
 
 const CLUSTERS = [
   { val: 1, label: '1' },
@@ -68,20 +75,31 @@ const CLUSTERS = [
   { val: 12, label: '12' },
 ];
 
-const PROXIMITIES = [
-  { val: 'unknown', label: 'Unmeasured 8" (Default)' },
-  { val: 'clustered', label: 'Clustered (<8")' },
-  { val: 'dispersed', label: 'Dispersed (>8")' },
-];
+function getProximities() {
+  return [
+    { val: 'unknown', label: L('Unmeasured 8" (Default)', '未测 8"（默认）') },
+    { val: 'clustered', label: L('Clustered (<8")', '扎堆（<8"）') },
+    { val: 'dispersed', label: L('Dispersed (>8")', '分散（>8"）') },
+  ];
+}
 
 const SEARCH_SHORTCUTS = ['Camo', 'Mim 0', 'Minelayer', 'Decoy', 'MadTrap', 'Repeater', 'Holo', 'IMP', 'HD', 'Airborne', 'Lieutenant', 'MSV'];
 
-const CHAT_EXAMPLES = [
-  'Analyze this Courtesy List — who is the Lt and what are the opening threats?',
-  '4 camo markers at 12-16" — what is the most likely body + mine combo?',
-  '2 camo markers near the midline at mim -3 — Minelayer or two bodies?',
-  'He has 13 main orders and 2 Lt orders — lock down the hidden units!',
-];
+function getChatExamples() {
+  return isZh()
+    ? [
+        '帮我综合分析这套对手暗表：谁最可能是尉官？开局有什么隐藏威胁？',
+        '12–16" 前布区有 4 个迷彩标，最可能是什么本体+地雷组合？',
+        '中线附近有 2 个 -3 迷彩标，是布雷手还是两个独立真身？',
+        '对手桌上有 13 个主令和 2 个尉官令，帮我锁定暗面单位！',
+      ]
+    : [
+        'Analyze this Courtesy List — who is the Lt and what are the opening threats?',
+        '4 camo markers at 12-16" — what is the most likely body + mine combo?',
+        '2 camo markers near the midline at mim -3 — Minelayer or two bodies?',
+        'He has 13 main orders and 2 Lt orders — lock down the hidden units!',
+      ];
+}
 
 const TOOL_HUMAN_LABELS = {
   solve_marker_or_zone: 'Marker Solver',
@@ -335,33 +353,33 @@ function buildDesktopSidePanelHtml(enemyFactionData, state, budget) {
       <div class="card card-tight">
         <div class="card-title">
           <span>${escapeHtml(enemyFactionData.name)}</span>
-          <span class="pill pill-cyan">Live Ledger</span>
+          <span class="pill pill-cyan">${L('Live Ledger', '实时账本')}</span>
         </div>
         <div class="grid-2" style="margin-bottom:8px">
           <div class="metric-box ${budget.remainingPtsMax >= 25 ? 'accent-warn' : ''}">
             <div class="metric-val ${budget.remainingPtsMax >= 25 ? 'warn' : ''}" style="font-size:16px">${ptsStr}</div>
-            <div class="metric-lbl">Hidden PTS</div>
+            <div class="metric-lbl">${L('Hidden PTS', '暗面余分')}</div>
           </div>
           <div class="metric-box">
             <div class="metric-val" style="font-size:16px">${swcStr}</div>
-            <div class="metric-lbl">Rem SWC</div>
+            <div class="metric-lbl">${L('Rem SWC', '剩余 SWC')}</div>
           </div>
         </div>
         <div class="tag-row" style="margin-top:0">
-          <span class="tag">${budget.visibleCount} visible</span>
-          <span class="tag">${budget.itsSlotsRemaining} ITS slots left</span>
+          <span class="tag">${budget.visibleCount} ${L('visible', '明面')}</span>
+          <span class="tag">${budget.itsSlotsRemaining} ${L('ITS slots left', 'ITS 剩坑')}</span>
           ${
             budget.turnObservationMode === 'going_first_blind'
-              ? '<span class="tag tag-cyan">T1 Blind</span>'
-              : `<span class="tag tag-amber">${budget.orderGapTotal} hidden ord</span>`
+              ? `<span class="tag tag-cyan">${L('T1 Blind', '先手盲态')}</span>`
+              : `<span class="tag tag-amber">${budget.orderGapTotal} ${L('hidden ord', '暗面令差')}</span>`
           }
         </div>
       </div>
 
       <div class="card card-tight">
         <div class="card-title">
-          <span>Visible Roster (${visEntries.length})</span>
-          <button type="button" class="btn btn-xs btn-ghost" id="btn-rail-open-intel">Full Intel →</button>
+          <span>${L('Visible Roster', '明面名单')} (${visEntries.length})</span>
+          <button type="button" class="btn btn-xs btn-ghost" id="btn-rail-open-intel">${L('Full Intel →', '完整情报 →')}</button>
         </div>
         <div class="rail-unit-list">
           ${visEntries
@@ -400,9 +418,9 @@ export async function renderQueryTab(container, app) {
 
   const subBarHtml = `
     <div class="seg-bar seg-3">
-      <button class="seg-btn ${subTab === 'filter' ? 'active' : ''}" data-qsub="filter">1-Tap Solver</button>
-      <button class="seg-btn ${subTab === 'chat' ? 'active' : ''}" data-qsub="chat">Tactical Q&amp;A</button>
-      <button class="seg-btn ${subTab === 'search' ? 'active' : ''}" data-qsub="search">Faction Search</button>
+      <button class="seg-btn ${subTab === 'filter' ? 'active' : ''}" data-qsub="filter">${L('1-Tap Solver', '一键排雷')}</button>
+      <button class="seg-btn ${subTab === 'chat' ? 'active' : ''}" data-qsub="chat">${L('Tactical Q&A', '战术问答')}</button>
+      <button class="seg-btn ${subTab === 'search' ? 'active' : ''}" data-qsub="search">${L('Faction Search', '阵营速查')}</button>
     </div>
   `;
 
@@ -410,9 +428,9 @@ export async function renderQueryTab(container, app) {
     container.innerHTML = `
       ${subBarHtml}
       <div class="card" style="text-align:center; padding:32px 16px">
-        <div style="font-weight:800; font-size:16px; color:var(--text-strong); margin-bottom:6px">Load an Opponent Courtesy List or Pick a Faction First</div>
-        <div class="muted" style="margin-bottom:16px">Once an opponent faction is loaded, solve camo markers, Minelayer combos, Decoys, and hidden threats instantly.</div>
-        <button class="btn btn-primary" id="btn-q-goto-import">Go to Import</button>
+        <div style="font-weight:800; font-size:16px; color:var(--text-strong); margin-bottom:6px">${L('Load an Opponent Courtesy List or Pick a Faction First', '请先导入对手暗表或选定对手阵营')}</div>
+        <div class="muted" style="margin-bottom:16px">${L('Once an opponent faction is loaded, solve camo markers, Minelayer combos, Decoys, and hidden threats instantly.', '选定对手阵营后，即可立刻反推迷彩标、布雷手、假标组合与暗面威胁。')}</div>
+        <button class="btn btn-primary" id="btn-q-goto-import">${L('Go to Import', '前往导入')}</button>
       </div>
     `;
     container.querySelectorAll('[data-qsub]').forEach((b) =>
@@ -639,12 +657,12 @@ export async function renderQueryTab(container, app) {
           ${subBarHtml}
           <div class="row-between" style="margin-bottom:6px">
             <div class="chip-rail" style="flex:1">
-              <button class="chip" data-quick-prompt="Analyze this opponent Courtesy List — give your Top Call Lt, hidden package, and opening threats.">Analyze List</button>
-              <button class="chip" data-quick-prompt="4 camo markers at 12-16 inches — what is the most likely combination?">4 Camo 12–16"</button>
-              <button class="chip" data-quick-prompt="2 camo markers near midline at mim -3 — Minelayer or independent bodies?">2 Midline Mim-3</button>
-              <button class="chip" data-quick-prompt="Who is the most likely enemy Lieutenant and are there CoC or HoloMask traps?">Who is the Lt?</button>
+              <button class="chip" data-quick-prompt="${escapeHtml(L('Analyze this opponent Courtesy List — give your Top Call Lt, hidden package, and opening threats.', '综合分析这套对手暗表：给出最可能的尉官、暗面核心组合与开局威胁。'))}">${L('Analyze List', '整表拆解')}</button>
+              <button class="chip" data-quick-prompt="${escapeHtml(L('4 camo markers at 12-16 inches — what is the most likely combination?', '12-16 寸前布区有 4 个迷彩标，最可能是什么组合？'))}">${L('4 Camo 12–16"', '前布4·四标')}</button>
+              <button class="chip" data-quick-prompt="${escapeHtml(L('2 camo markers near midline at mim -3 — Minelayer or independent bodies?', '中线附近有 2 个 -3 迷彩标，是布雷还是双本体？'))}">${L('2 Midline Mim-3', '中线·两-3标')}</button>
+              <button class="chip" data-quick-prompt="${escapeHtml(L('Who is the most likely enemy Lieutenant and are there CoC or HoloMask traps?', '谁最可能是对手尉官？有没有 CoC 或 HoloMask 陷阱？'))}">${L('Who is the Lt?', '谁是尉官？')}</button>
             </div>
-            ${uiState.chatMessages?.length ? '<button id="btn-clear-chat" class="btn btn-xs btn-ghost">Clear</button>' : ''}
+            ${uiState.chatMessages?.length ? `<button id="btn-clear-chat" class="btn btn-xs btn-ghost">${L('Clear', '清空')}</button>` : ''}
           </div>
 
           <div id="chat-scroll-pane" class="chat-scroll-pane">
@@ -653,12 +671,12 @@ export async function renderQueryTab(container, app) {
                 chatHtml ||
                 `<div class="card card-tight">
                   <div class="row-between" style="margin-bottom:6px">
-                    <strong style="font-size:14px; color:var(--text-strong)">Opponent: ${escapeHtml(enemyFactionData.name)}</strong>
+                    <strong style="font-size:14px; color:var(--text-strong)">${L('Opponent', '对手阵营')}: ${escapeHtml(enemyFactionData.name)}</strong>
                     <span class="pill ${personaNow.deployed ? 'pill-cyan' : 'pill-muted'}">${escapeHtml(personaNow.name)}</span>
                   </div>
-                  <div class="muted">Ask in plain English (works offline with our deterministic NLU, or with your connected BYOK AI):</div>
+                  <div class="muted">${L('Ask in plain English (works offline with our deterministic NLU, or with your connected BYOK AI):', '直接用中文或英文提问（离线确定性引擎立即可用，接入 BYOK AI 可深度综合推演）：')}</div>
                   <div class="prompt-card-list">
-                    ${CHAT_EXAMPLES.map(
+                    ${getChatExamples().map(
                       (ex) => `
                       <button type="button" class="prompt-card-btn" data-quick-prompt="${escapeHtml(ex)}">
                         <span>"${escapeHtml(ex)}"</span>
@@ -672,8 +690,8 @@ export async function renderQueryTab(container, app) {
               ${
                 uiState.isSending
                   ? `<div class="msg msg-ai" id="live-stream-msg">
-                      <div class="trace-bar"><span class="trace-pill" id="live-status-text">⏳ ${escapeHtml(uiState.sendingStatus || 'Analyzing...')}</span></div>
-                      <div id="live-stream-body">${uiState.liveStreamContent ? renderMarkdown(uiState.liveStreamContent) : '<span class="muted">Querying official N5.3 data &amp; reasoning...</span>'}</div>
+                      <div class="trace-bar"><span class="trace-pill" id="live-status-text">⏳ ${escapeHtml(uiState.sendingStatus || L('Analyzing...', '推演中...'))}</span></div>
+                      <div id="live-stream-body">${uiState.liveStreamContent ? renderMarkdown(uiState.liveStreamContent) : `<span class="muted">${L('Querying official N5.3 data & reasoning...', '正在检索 N5.3 官库并推演...')}</span>`}</div>
                     </div>`
                   : ''
               }
@@ -681,11 +699,11 @@ export async function renderQueryTab(container, app) {
           </div>
 
           <div class="composer-fixed">
-            <input id="chat-input" class="input" placeholder="Ask: 3 camo markers at 16-20 mim -3 / revealed a Fiday..." value="${escapeHtml(uiState.chatDraft || '')}" ${uiState.isSending ? 'disabled' : ''} />
+            <input id="chat-input" class="input" placeholder="${L('Ask: 3 camo markers at 16-20 mim -3 / revealed a Fiday...', '输入问题：前8有3个-3迷彩标 / 翻出 Fiday...')}" value="${escapeHtml(uiState.chatDraft || '')}" ${uiState.isSending ? 'disabled' : ''} />
             ${
               uiState.isSending
-                ? '<button id="btn-stop-chat" class="btn btn-danger">Stop</button>'
-                : '<button id="btn-send-chat" class="btn btn-primary">Ask</button>'
+                ? `<button id="btn-stop-chat" class="btn btn-danger">${L('Stop', '停止')}</button>`
+                : `<button id="btn-send-chat" class="btn btn-primary">${L('Ask', '发送')}</button>`
             }
           </div>
         </div>
@@ -767,34 +785,34 @@ export async function renderQueryTab(container, app) {
         <div>
           ${subBarHtml}
           <div class="card card-tight">
-            <div class="section-label" style="margin-top:0">Deployment Zone</div>
+            <div class="section-label" style="margin-top:0">${L('Deployment Zone', '部署区域')}</div>
             <div class="chip-rail">
-              ${ZONES.map((z) => `<button class="chip ${q.zone === z.id ? 'active' : ''}" data-q-zone="${z.id}">${escapeHtml(z.label)}</button>`).join('')}
+              ${getZones().map((z) => `<button class="chip ${q.zone === z.id ? 'active' : ''}" data-q-zone="${z.id}">${escapeHtml(z.label)}</button>`).join('')}
             </div>
 
-            <div class="section-label" style="margin-top:8px">Marker Type${q.zone === 'airborne' ? ' (locked to Airborne)' : ''}</div>
+            <div class="section-label" style="margin-top:8px">${L('Marker Type', '标记类型')}${q.zone === 'airborne' ? L(' (locked to Airborne)', '（已锁定空降）') : ''}</div>
             <div class="chip-rail" style="${q.zone === 'airborne' ? 'opacity:0.45; pointer-events:none' : ''}">
-              ${MARKER_TYPES.map((m) => `<button class="chip ${q.markerType === m.id ? 'active' : ''}" data-q-mtype="${m.id}">${escapeHtml(m.label)}</button>`).join('')}
+              ${getMarkerTypes().map((m) => `<button class="chip ${q.markerType === m.id ? 'active' : ''}" data-q-mtype="${m.id}">${escapeHtml(m.label)}</button>`).join('')}
             </div>
 
-            <div class="section-label" style="margin-top:8px">Marker Count (select 2–12 for combo solver)</div>
+            <div class="section-label" style="margin-top:8px">${L('Marker Count (select 2–12 for combo solver)', '标记数量（选 2–12 激活多标组合求解）')}</div>
             <div class="chip-rail">
               ${CLUSTERS.map((c) => `<button class="chip ${q.clusterCount === c.val ? 'active-amber' : ''}" data-q-cluster="${c.val}">${c.label}</button>`).join('')}
             </div>
 
             <button type="button" id="btn-toggle-filter-adv" class="filter-summary-bar">
-              <span>Refine: <strong>${escapeHtml(sSummary)}</strong> · ${escapeHtml(mimSummary)}${escapeHtml(proxSummary)} · ${escapeHtml(budgetSummary)}</span>
-              <span style="color:var(--cyan); font-weight:800">${advOpen ? 'Hide ▴' : 'Tune ▾'}</span>
+              <span>${L('Refine:', '精筛：')} <strong>${escapeHtml(sSummary)}</strong> · ${escapeHtml(mimSummary)}${escapeHtml(proxSummary)} · ${escapeHtml(budgetSummary)}</span>
+              <span style="color:var(--cyan); font-weight:800">${advOpen ? L('Hide ▴', '收起 ▴') : L('Tune ▾', '展开 ▾')}</span>
             </button>
 
             ${
               advOpen
                 ? `<div class="filter-drawer">
                     <div class="section-label" style="margin-top:0">
-                      <span>Silhouette</span>
+                      <span>${L('Silhouette', '剪影')}</span>
                       <label class="row" style="font-size:12px; color:var(--text-secondary); cursor:pointer; font-weight:600">
                         <input id="chk-budget" type="checkbox" ${q.respectBudget ? 'checked' : ''} />
-                        Filter by remaining PTS/SWC
+                        ${L('Filter by remaining PTS/SWC', '按剩余分值 / SWC 过滤')}
                       </label>
                     </div>
                     <div class="chip-group">
@@ -803,18 +821,18 @@ export async function renderQueryTab(container, app) {
 
                     ${
                       q.zone !== 'airborne' && q.markerType !== 'perimeter'
-                        ? `<div class="section-label">Discover Mimetism MOD (Mines are ALWAYS -3)</div>
+                        ? `<div class="section-label">${L('Discover Mimetism MOD (Mines are ALWAYS -3)', 'Discover 拟态修正（地雷恒为 -3）')}</div>
                            <div class="chip-group">
-                             ${MIMETISMS.map((m) => `<button class="chip ${(q.mimetism ?? null) === m.val ? 'active-amber' : ''}" data-q-mim="${m.val === null ? 'null' : m.val}">${escapeHtml(m.label)}</button>`).join('')}
+                             ${getMimetisms().map((m) => `<button class="chip ${(q.mimetism ?? null) === m.val ? 'active-amber' : ''}" data-q-mim="${m.val === null ? 'null' : m.val}">${escapeHtml(m.label)}</button>`).join('')}
                            </div>`
                         : ''
                     }
 
                     ${
                       q.clusterCount >= 2
-                        ? `<div class="section-label">8" ZoC Spacing (unmeasured default preserves independent stacks)</div>
+                        ? `<div class="section-label">${L('8" ZoC Spacing (unmeasured default preserves independent stacks)', '8" 距离关系（默认未测，保留多独立真身扎堆可能）')}</div>
                            <div class="chip-group" style="margin-bottom:2px">
-                             ${PROXIMITIES.map((p) => `<button class="chip ${(q.proximityMode || 'unknown') === p.val ? 'active' : ''}" data-q-prox="${p.val}">${escapeHtml(p.label)}</button>`).join('')}
+                             ${getProximities().map((p) => `<button class="chip ${(q.proximityMode || 'unknown') === p.val ? 'active' : ''}" data-q-prox="${p.val}">${escapeHtml(p.label)}</button>`).join('')}
                            </div>`
                         : ''
                     }
@@ -824,7 +842,7 @@ export async function renderQueryTab(container, app) {
 
             <div class="row" style="margin-top:10px">
               <button id="btn-ask-selected-ai" class="btn btn-tinted btn-sm btn-block">
-                ${aiReady ? 'Send This Marker Setup to AI Co-Pilot →' : 'Generate Briefing Card in Tactical Q&A →'}
+                ${aiReady ? L('Send This Marker Setup to AI Co-Pilot →', '把当前标况发给 AI 深度分析 →') : L('Generate Briefing Card in Tactical Q&A →', '在战术问答页生成简报卡 →')}
               </button>
             </div>
           </div>
@@ -997,7 +1015,7 @@ export async function renderQueryTab(container, app) {
       <div>
         ${subBarHtml}
         <div class="card card-tight">
-          <input id="faction-search-input" class="input" placeholder="Press / to search ${escapeHtml(enemyFactionData.name)} units, skills, or weapons..." value="${escapeHtml(kw)}" />
+          <input id="faction-search-input" class="input" placeholder="${L(`Press / to search ${escapeHtml(enemyFactionData.name)} units, skills, or weapons...`, `按 / 搜索 ${escapeHtml(enemyFactionData.name)} 兵种、技能或武器（中英文皆可）...`)}" value="${escapeHtml(kw)}" />
           <div class="chip-rail" style="margin-top:8px">
             ${SEARCH_SHORTCUTS.map((sc) => `<button type="button" class="chip ${kw.toLowerCase() === sc.toLowerCase() ? 'active' : ''}" data-fsearch="${escapeHtml(sc)}">${escapeHtml(sc)}</button>`).join('')}
           </div>

@@ -3,10 +3,12 @@
  * Works identically in browser PWA (fetch + SW offline cache) and Node.js tests.
  */
 
+import { getLocale } from '../i18n/index.js';
+
 const cache = {
   meta: null,
-  rules: null,
-  its18: null,
+  rules: {},
+  its18: {},
   glossary: null,
   fpIndex: null,
   factions: new Map(),
@@ -33,18 +35,20 @@ export async function getMeta() {
   return cache.meta;
 }
 
-export async function getRules() {
-  if (!cache.rules) {
-    cache.rules = await loadJson('data/rules_n5.en.json');
+export async function getRules(locale = getLocale()) {
+  const lang = locale === 'zh' ? 'zh' : 'en';
+  if (!cache.rules[lang]) {
+    cache.rules[lang] = await loadJson(lang === 'zh' ? 'data/rules_n5.zh.json' : 'data/rules_n5.en.json');
   }
-  return cache.rules;
+  return cache.rules[lang];
 }
 
-export async function getIts18() {
-  if (!cache.its18) {
-    cache.its18 = await loadJson('data/its18_missions.en.json');
+export async function getIts18(locale = getLocale()) {
+  const lang = locale === 'zh' ? 'zh' : 'en';
+  if (!cache.its18[lang]) {
+    cache.its18[lang] = await loadJson(lang === 'zh' ? 'data/its18_missions.zh.json' : 'data/its18_missions.en.json');
   }
-  return cache.its18;
+  return cache.its18[lang];
 }
 
 export async function getGlossary() {

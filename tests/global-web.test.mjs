@@ -19,9 +19,10 @@ import {
   consumeAnthropicSseStream,
   parseAnthropicJsonResponse,
 } from '../src/ai/anthropic-adapter.js';
-import { inferLocalIntent, formatLocalDeterministicAnswer } from '../src/harness/orchestrator.js';
+import { inferLocalIntent, formatLocalDeterministicAnswer, buildMatchContextPayload } from '../src/harness/orchestrator.js';
 import { auditDraftDeterministically } from '../src/harness/red-team-auditor.js';
 import { getFactionData, getRules, getIts18 } from '../src/data/db.js';
+import { getLocale, setLocale, L, t } from '../src/i18n/index.js';
 import { parseArmyListInput } from '../src/parsers/list-parser.js';
 import { analyzeLieutenants } from '../src/engine/lt-analyzer.js';
 import { solveMarkerQuery } from '../src/engine/marker-solver.js';
@@ -240,30 +241,62 @@ test('English Red-Team Layer-1 deterministic audit catches N5.3 traps & jargon l
   assert.ok(audit.hardErrors.some((e) => /jargon/i.test(e)), 'Must catch internal XML/enum leak');
 });
 
-test('Zero-CJK leak & zero Android/China-mirror coupling across Global Web assets and engine outputs', async () => {
-  const rules = await getRules();
-  const its18 = await getIts18();
+test('Bilingual switcher defaults to English (en), switches cleanly to Simplified Chinese (zh), and restores pure English', async () => {
+  assert.equal(getLocale(), 'en', 'Default locale must be English');
+  assert.equal(t('nav.settings'), 'Settings');
+  assert.equal(L('Import', '导入'), 'Import');
+
+  setLocale('zh');
+  assert.equal(getLocale(), 'zh');
+  assert.equal(t('nav.settings'), '设置');
+  assert.equal(L('Import', '导入'), '导入');
+
+  const rulesZh = await getRules('zh');
+  const itsZh = await getIts18('zh');
+  assert.ok(rulesZh.entries.length >= 19, 'Chinese rules dataset must load cleanly');
+  assert.equal(itsZh.missions.length, 20, 'Chinese ITS18 dataset must have 20 missions');
+  assert.equal(CJK_RE.test(JSON.stringify(rulesZh)), true);
+
+  const zhCtx = await buildMatchContextPayload({ enemyList: null, myList: null, enemyRevealed: [] });
+  assert.ok(zhCtx.systemContent.includes('Simplified Chinese'), 'zh locale must instruct AI to reply in Chinese');
+
+  // Restore default English locale for subsequent tests
+  setLocale('en');
+  assert.equal(getLocale(), 'en');
+  const enCtx = await buildMatchContextPayload({ enemyList: null, myList: null, enemyRevealed: [] });
+  assert.equal(CJK_RE.test(enCtx.systemContent), false, 'English mode system prompt must have zero CJK characters');
+});
+
+test('Zero-CJK leak in English defaults & zero Android/China-mirror coupling across Global Web assets and engine outputs', async () => {
+  setLocale('en');
+  const rules = await getRules('en');
+  const its18 = await getIts18('en');
   assert.equal(CJK_RE.test(JSON.stringify(rules)), false, 'rules_n5.en.json must be 100% English');
   assert.equal(CJK_RE.test(JSON.stringify(its18)), false, 'its18_missions.en.json must be 100% English');
   assert.equal(its18.missions.length, 20);
 
-  const filesToAudit = [
+  const strictEnglishFiles = [
     'index.html',
     'manifest.webmanifest',
     'sw.js',
     'README.md',
-    'src/main.js',
     'src/version.js',
     'src/ai/providers.js',
     'src/ai/anthropic-adapter.js',
     'src/ai/provider-client.js',
     'src/i18n/en.js',
-    'src/i18n/index.js',
     'src/engine/match-state.js',
     'src/engine/lt-analyzer.js',
-    'src/harness/orchestrator.js',
     'src/harness/red-team-auditor.js',
     'src/ui/markdown.js',
+  ];
+
+  const allGlobalFiles = [
+    ...strictEnglishFiles,
+    'src/main.js',
+    'src/i18n/index.js',
+    'src/i18n/zh.js',
+    'src/harness/orchestrator.js',
     'src/ui/onboarding.js',
     'src/ui/render-import.js',
     'src/ui/render-intel.js',
@@ -272,9 +305,12 @@ test('Zero-CJK leak & zero Android/China-mirror coupling across Global Web asset
     'src/ui/render-settings.js',
   ];
 
-  for (const rel of filesToAudit) {
+  for (const rel of strictEnglishFiles) {
     const content = await readFile(join(ROOT, rel), 'utf-8');
     assert.equal(CJK_RE.test(content), false, `Stray Chinese character found in ${rel}`);
+  }
+  for (const rel of allGlobalFiles) {
+    const content = await readFile(join(ROOT, rel), 'utf-8');
     assert.equal(/AndroidOcr|AndroidUpdater|gh-proxy\.com|ghfast\.top|appassets\.androidplatform\.net/.test(content), false, `Domestic/Android coupling leaked in ${rel}`);
   }
 

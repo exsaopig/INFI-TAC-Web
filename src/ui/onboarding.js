@@ -3,6 +3,7 @@
  */
 
 import { escapeHtml } from './markdown.js';
+import { L } from '../i18n/index.js';
 import {
   PROVIDER_PRESETS,
   getProviderPreset,
@@ -75,12 +76,12 @@ export function openOnboardingModal(app, { initialTab = 'api' } = {}) {
       <div class="modal-sheet">
         <div class="modal-head">
           <div style="min-width:0">
-            <div class="modal-title">${activeSub === 'api' ? 'Connect Optional BYOK AI' : '1-Minute Tabletop Guide & Etiquette'}</div>
+            <div class="modal-title">${activeSub === 'api' ? L('Connect Optional BYOK AI', '可选接入多厂商 BYOK AI') : L('1-Minute Tabletop Guide & Etiquette', '1 分钟上手与桌面礼仪指南')}</div>
             <div class="modal-sub">
               ${
                 activeSub === 'api'
-                  ? '100% client-side — your API key never leaves your browser'
-                  : 'Zero-hallucination N5.3 math first · AI co-pilot optional'
+                  ? L('100% client-side — your API key never leaves your browser', '100% 纯前端直连 — 你的 API Key 仅留在本地浏览器')
+                  : L('Zero-hallucination N5.3 math first · AI co-pilot optional', '优先本地 N5.3 确定性算账 · AI 助手完全可选')
               }
             </div>
           </div>
@@ -89,18 +90,21 @@ export function openOnboardingModal(app, { initialTab = 'api' } = {}) {
 
         <div class="modal-body">
           <div class="seg-bar" style="margin-bottom:12px">
-            <button type="button" class="seg-btn ${activeSub === 'api' ? 'active' : ''}" data-msub="api">Connect BYOK AI</button>
-            <button type="button" class="seg-btn ${activeSub === 'usage' ? 'active' : ''}" data-msub="usage">1-Min Guide &amp; FAQ</button>
+            <button type="button" class="seg-btn ${activeSub === 'api' ? 'active' : ''}" data-msub="api">${L('Connect BYOK AI', '接入 BYOK AI')}</button>
+            <button type="button" class="seg-btn ${activeSub === 'usage' ? 'active' : ''}" data-msub="usage">${L('1-Min Guide & FAQ', '1 分钟上手指南')}</button>
           </div>
 
           ${
             activeSub === 'api'
               ? `
                 <div class="alert alert-info" style="margin-bottom:10px">
-                  <strong>Offline Core is already 100% free &amp; active.</strong> Connect a BYOK key only if you want natural-language Q&amp;A, photo/scanned-PDF roster import, and Red-Team auditing.
+                  <strong>${L('Offline Core is already 100% free & active.', '离线确定性引擎已 100% 免费就绪。')}</strong> ${L(
+                    'Connect a BYOK key only if you want natural-language Q&A, photo/scanned-PDF roster import, and Red-Team auditing.',
+                    '仅当你需要自然语言战术问答、截图/扫描 PDF 识图导入与红队审计时，才需要填入你自己的 API Key。'
+                  )}
                 </div>
 
-                <div class="section-label" style="margin-top:4px">Choose Provider</div>
+                <div class="section-label" style="margin-top:4px">${L('Choose Provider', '选择 AI 厂商')}</div>
                 <select id="modal-provider-sel" class="select">
                   ${PROVIDER_PRESETS.map(
                     (p) =>
@@ -141,8 +145,8 @@ export function openOnboardingModal(app, { initialTab = 'api' } = {}) {
                 </label>
 
                 <div class="row" style="margin-top:12px">
-                  <button type="button" id="btn-modal-save-test" class="btn btn-primary" style="flex:1">Save &amp; Test Connection</button>
-                  <button type="button" id="btn-modal-skip" class="btn">Stay Offline</button>
+                  <button type="button" id="btn-modal-save-test" class="btn btn-primary" style="flex:1">${L('Save & Test Connection', '保存并测试连通')}</button>
+                  <button type="button" id="btn-modal-skip" class="btn">${L('Stay Offline', '先用离线版')}</button>
                 </div>
 
                 ${
@@ -159,33 +163,45 @@ export function openOnboardingModal(app, { initialTab = 'api' } = {}) {
                 <div class="guide-step">
                   <span class="step-badge">1</span>
                   <div class="guide-step-body">
-                    <strong>Drop an Infinity Army Courtesy PDF, Army Code, or Text</strong>
-                    Official English Courtesy PDFs parse locally in &lt;100ms with zero API cost. Or click a 1-tap Demo List to test immediately!
+                    <strong>${L('Drop an Infinity Army Courtesy PDF, Army Code, or Text', '拖入 Infinity Army 暗表 PDF、Army Code 或文本')}</strong>
+                    ${L(
+                      'Official English Courtesy PDFs parse locally in <100ms with zero API cost. Or click a 1-tap Demo List to test immediately!',
+                      '官方文字 PDF 100% 本地毫秒解析，零 API 消耗；也可点首页 Demo 按钮一键体验！'
+                    )}
                   </div>
                 </div>
                 <div class="guide-step">
                   <span class="step-badge">2</span>
                   <div class="guide-step-body">
-                    <strong>Inspect Intel: Remaining PTS/SWC, Lt Shell Game &amp; Threat Radar</strong>
-                    See weapon-locked Lieutenants, eliminated non-Lts, Chain of Command / HoloMask alerts, and tap any hidden threat to inspect exact profiles or log reveals mid-game.
+                    <strong>${L('Inspect Intel: Remaining PTS/SWC, Lt Shell Game & Threat Radar', '查看「情报」：暗面分数、尉官排查与隐藏威胁雷达')}</strong>
+                    ${L(
+                      'See weapon-locked Lieutenants, eliminated non-Lts, Chain of Command / HoloMask alerts, and tap any hidden threat to inspect exact profiles or log reveals mid-game.',
+                      '一键识别武器锁死尉官、排除项与 CoC/HoloMask 风险，点任意威胁行即可查属性或登记局中翻标。'
+                    )}
                   </div>
                 </div>
                 <div class="guide-step">
                   <span class="step-badge">3</span>
                   <div class="guide-step-body">
-                    <strong>Solve Camo Markers &amp; Mines in 1 Tap</strong>
-                    Pick deployment zone (FD +4", FD +8", Midfield), Silhouette, Discover Mimetism (0 / -3 / -6), and marker count to break down Minelayer/Decoy vs stacked Camo bodies.
+                    <strong>${L('Solve Camo Markers & Mines in 1 Tap', '「排雷」一键反推迷彩标、地雷与假标组合')}</strong>
+                    ${L(
+                      'Pick deployment zone (FD +4", FD +8", Midfield), Silhouette, Discover Mimetism (0 / -3 / -6), and marker count to break down Minelayer/Decoy vs stacked Camo bodies.',
+                      '点选部署区域、剪影、Discover 拟态修正（0 / -3 / -6）与标数，自动给出布雷/假标与独立扎堆真身组合。'
+                    )}
                   </div>
                 </div>
 
                 <div class="alert alert-info" style="margin-top:12px">
-                  <strong>Tournament Etiquette &amp; Fair Play:</strong><br>
-                  INFI-TAC calculates strictly from official public Infinity N5.3 profiles and your opponent's legal Courtesy List — the exact same open facts available in Infinity Army or Human Sphere. Ideal for tournament prep, TTS, and learning hidden-info factions. For timed ITS tournament rounds, always check with your opponent and TO before using live table assistants.
+                  <strong>${L('Tournament Etiquette & Fair Play:', '赛事礼仪与公平提示：')}</strong><br>
+                  ${L(
+                    'INFI-TAC calculates strictly from official public Infinity N5.3 profiles and your opponent\'s legal Courtesy List — the exact same open facts available in Infinity Army or Human Sphere. Ideal for tournament prep, TTS, and learning hidden-info factions. For timed ITS tournament rounds, always check with your opponent and TO before using live table assistants.',
+                    'INFI-TAC 严格基于官方公开 N5.3 资料与合法对手暗表推演，非常适合赛前备战、TTS 切磋与熟悉全阵营暗面机制；线下计时 ITS 赛事请遵守裁判（TO）与对手约定。'
+                  )}
                 </div>
 
                 <div class="row" style="margin-top:12px">
-                  <button type="button" id="btn-modal-done" class="btn btn-primary" style="flex:1">Start Using INFI-TAC</button>
-                  <button type="button" id="btn-modal-go-api" class="btn">Connect AI Key</button>
+                  <button type="button" id="btn-modal-done" class="btn btn-primary" style="flex:1">${L('Start Using INFI-TAC', '开始使用 INFI-TAC')}</button>
+                  <button type="button" id="btn-modal-go-api" class="btn">${L('Connect AI Key', '去连 AI Key')}</button>
                 </div>
               `
           }

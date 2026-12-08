@@ -3,6 +3,7 @@
  */
 
 import { getMeta, getRules, getIts18 } from './data/db.js';
+import { getLocale, setLocale, L, t } from './i18n/index.js';
 import { createInitialMatchState } from './engine/match-state.js';
 import {
   normalizeAiSettings,
@@ -58,6 +59,7 @@ const app = {
   rules: null,
   its18: null,
   activeTab: 'import',
+  locale: getLocale(),
   theme: loadThemePref(),
   pendingFilesHandler: null,
   settings: loadSettingsWithSessionOverlay(),
@@ -90,10 +92,45 @@ const app = {
     isSending: false,
     sendingStatus: '',
     rulesSection: 'rules',
-    rulesCategory: 'All',
+    rulesCategory: '',
     rulesSearch: '',
     showKey: false,
     fetchedModels: [],
+  },
+
+  applyLocaleChrome() {
+    document.documentElement.lang = this.locale === 'zh' ? 'zh-CN' : 'en';
+    document.title = t('app.title');
+    document.querySelectorAll('.nav-btn[data-tab]').forEach((btn) => {
+      const lbl = btn.querySelector('.nav-lbl');
+      const tab = btn.dataset.tab;
+      if (lbl && tab) lbl.textContent = t(`nav.${tab}`);
+    });
+    const footTitle = document.querySelector('.sidebar-foot-title');
+    if (footTitle) footTitle.textContent = L('46 N5.3 Factions', '46 阵营全收录');
+    const footSubs = document.querySelectorAll('.sidebar-foot-sub');
+    if (footSubs[0]) footSubs[0].textContent = L('Offline Core · BYOK AI', '离线引擎 · 多 API 自配');
+    const dropCard = document.querySelector('#global-drop-overlay .global-drop-card');
+    if (dropCard) {
+      dropCard.innerHTML = `<div style="font-size:20px; font-weight:800; color:var(--cyan)">${t('app.dropTitle')}</div><div class="muted" style="margin-top:6px">${t('app.dropSub')}</div>`;
+    }
+    const updSpan = document.querySelector('#pwa-update-banner span');
+    const updBtn = document.getElementById('btn-pwa-reload');
+    if (updSpan) updSpan.textContent = t('app.updateReady');
+    if (updBtn) updBtn.textContent = t('app.updateReload');
+  },
+
+  async setLanguage(nextLocale) {
+    const next = setLocale(nextLocale);
+    this.locale = next;
+    this.applyLocaleChrome();
+    const [rules, its18] = await Promise.all([getRules(next), getIts18(next)]);
+    this.rules = rules;
+    this.its18 = its18;
+    this.uiState.rulesCategory = '';
+    this.applyTheme(this.theme);
+    this.updateTopbar();
+    await this.render();
   },
 
   applyTheme(theme) {
@@ -111,8 +148,8 @@ const app = {
     if (btn) {
       btn.title =
         next === 'light'
-          ? 'Daylight High-Contrast active · Click for Dark Tactical'
-          : 'Dark Tactical active · Click for Daylight High-Contrast';
+          ? L('Daylight High-Contrast active · Click for Dark Tactical', '当前日光高对比 · 点击切换深色战术')
+          : L('Dark Tactical active · Click for Daylight High-Contrast', '当前深色战术 · 点击切换日光高对比');
       btn.innerHTML =
         next === 'light'
           ? '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"></path></svg>'
@@ -248,13 +285,13 @@ const app = {
         effort: 'low',
         isHighEffort: false,
         isReasoner: false,
-        providerName: 'Local',
-        name: 'Offline Core',
-        shortLabel: 'Offline Core',
+        providerName: L('Local', '本地'),
+        name: t('ai.offline'),
+        shortLabel: t('ai.offline'),
         pillClass: 'pill-muted',
         icon: '⚡',
         color: '#94a3b8',
-        connectVerb: 'running deterministic N5.3 core',
+        connectVerb: L('running deterministic N5.3 core', '运行本地确定性 N5.3 引擎'),
       };
     }
 
@@ -321,16 +358,16 @@ const app = {
     if (sub) {
       const parts = [];
       if (this.state.enemyList) {
-        parts.push(`Enemy: ${this.state.enemyList.factionName}`);
+        parts.push(`${t('app.enemyPrefix')}: ${this.state.enemyList.factionName}`);
         const oo = this.state.enemyObservedOrders;
-        if (oo?.total != null) parts.push(`${oo.total} Ord`);
-        if (oo?.ltOrders != null) parts.push(`${oo.ltOrders} Lt`);
-        if (oo?.tacAware != null) parts.push(`TA ${oo.tacAware}`);
-        if (oo?.impetuous != null) parts.push(`Imp ${oo.impetuous}`);
+        if (oo?.total != null) parts.push(`${oo.total} ${t('app.ordersShort')}`);
+        if (oo?.ltOrders != null) parts.push(`${oo.ltOrders} ${t('app.ltShort')}`);
+        if (oo?.tacAware != null) parts.push(`${t('app.taShort')} ${oo.tacAware}`);
+        if (oo?.impetuous != null) parts.push(`${t('app.impShort')} ${oo.impetuous}`);
       } else {
-        parts.push('No opponent Courtesy List loaded');
+        parts.push(t('app.noEnemyList'));
       }
-      if (this.state.myList) parts.push(`Mine: ${this.state.myList.factionName}`);
+      if (this.state.myList) parts.push(`${t('app.myPrefix')}: ${this.state.myList.factionName}`);
       if (this.state.missionName) parts.push(this.state.missionName);
       sub.textContent = parts.join(' · ');
     }
@@ -339,8 +376,11 @@ const app = {
       pill.textContent = p.shortLabel;
       pill.className = `pill pill-btn ${p.pillClass}`;
       pill.title = p.deployed
-        ? `${p.name} (${p.isHighEffort ? '✦ Deep Analysis' : 'Fast Mode'}) · Click to toggle speed`
-        : 'Offline Deterministic Core active · Click to optionally connect BYOK AI';
+        ? L(
+            `${p.name} (${p.isHighEffort ? '✦ Deep Analysis' : 'Fast Mode'}) · Click to toggle speed`,
+            `${p.name}（${p.isHighEffort ? '✦ 深度推演' : '极速模式'}）· 点击切换速度`
+          )
+        : t('ai.connectPrompt');
     }
   },
 
@@ -488,16 +528,13 @@ const app = {
   async init() {
     this.setupPwaServiceWorker();
     this.setupGlobalWebShortcuts();
+    this.applyLocaleChrome();
     this.applyTheme(this.theme);
 
     document.getElementById('theme-toggle-btn')?.addEventListener('click', () => {
       const next = this.theme === 'light' ? 'dark' : 'light';
       this.applyTheme(next);
-      this.toast(
-        next === 'light'
-          ? 'Switched to Daylight High-Contrast (bright game store mode)'
-          : 'Switched to Dark Tactical mode'
-      );
+      this.toast(next === 'light' ? t('app.themeToLightToast') : t('app.themeToDarkToast'));
       if (this.activeTab === 'settings') this.render();
     });
 
@@ -514,11 +551,11 @@ const app = {
       this.saveSettings();
       this.updateTopbar();
       const p = this.getAiPersona();
-      this.toast(`${p.icon} ${p.name}: switched to ${p.isHighEffort ? '✦ Deep Analysis' : 'Fast Mode'}`);
+      this.toast(t('ai.switchedToast', { icon: p.icon, name: p.name, mode: p.isHighEffort ? t('ai.deepMode') : t('ai.fastMode') }));
       if (this.activeTab === 'settings' || this.activeTab === 'query') this.render();
     });
 
-    const [meta, rules, its18] = await Promise.all([getMeta(), getRules(), getIts18()]);
+    const [meta, rules, its18] = await Promise.all([getMeta(), getRules(this.locale), getIts18(this.locale)]);
     this.meta = meta;
     this.rules = rules;
     this.its18 = its18;

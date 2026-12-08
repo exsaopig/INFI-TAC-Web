@@ -5,6 +5,7 @@
  */
 
 import { escapeHtml, splitBilingualUnitName } from './markdown.js';
+import { L } from '../i18n/index.js';
 import { extractTextFromPdfFile, imageBlobToDataUrl } from '../parsers/pdf-extract.js';
 import { parseArmyListInput } from '../parsers/list-parser.js';
 import { semanticAlignParsedList } from '../parsers/semantic-aligner.js';
@@ -290,24 +291,24 @@ export function renderImportTab(container, app) {
       !state.enemyList
         ? `<div class="guide-banner">
             <div class="guide-banner-body">
-              <div style="font-weight:800; color:var(--text-strong)">100% Free Deterministic N5.3 Core — Try in 1 Click</div>
-              <div class="guide-banner-sub">Load a sample ITS18 Courtesy List immediately — zero login, zero API key required.</div>
+              <div style="font-weight:800; color:var(--text-strong)">${L('100% Free Deterministic N5.3 Core — Try in 1 Click', '100% 免费离线 N5.3 确定性引擎 — 一键体验')}</div>
+              <div class="guide-banner-sub">${L('Load a sample ITS18 Courtesy List immediately — zero login, zero API key required.', '无需登录、无需 API Key，立即载入 ITS18 暗表样例体验全套暗表反推与排雷。')}</div>
             </div>
             <div class="guide-banner-actions">
-              <button id="btn-demo-o12" type="button" class="btn btn-sm btn-primary">Demo: O-12</button>
-              <button id="btn-demo-hb" type="button" class="btn btn-sm btn-tinted">Demo: Hassassin</button>
-              <button id="btn-banner-usage" type="button" class="btn btn-sm">Guide</button>
+              <button id="btn-demo-o12" type="button" class="btn btn-sm btn-primary">${L('Demo: O-12', '样例：O-12')}</button>
+              <button id="btn-demo-hb" type="button" class="btn btn-sm btn-tinted">${L('Demo: Hassassin', '样例：刺客团')}</button>
+              <button id="btn-banner-usage" type="button" class="btn btn-sm">${L('Guide', '指南')}</button>
             </div>
           </div>`
         : !aiReady
           ? `<div class="guide-banner">
               <div class="guide-banner-body">
-                <div style="font-weight:800; color:var(--text-strong)">Offline Core Active · Optional BYOK AI Available</div>
-                <div class="guide-banner-sub">Connect Gemini (Free Tier), OpenRouter, OpenAI, Claude, or DeepSeek for natural-language Q&amp;A &amp; photo import.</div>
+                <div style="font-weight:800; color:var(--text-strong)">${L('Offline Core Active · Optional BYOK AI Available', '离线引擎已就绪 · 可选接入多厂商 BYOK AI')}</div>
+                <div class="guide-banner-sub">${L('Connect Gemini (Free Tier), OpenRouter, OpenAI, Claude, or DeepSeek for natural-language Q&A & photo import.', '可选接入 Gemini（免费额度）、OpenRouter、OpenAI、Claude 或 DeepSeek 解锁自然语言推演与识图导入。')}</div>
               </div>
               <div class="guide-banner-actions">
-                <button id="btn-banner-api" type="button" class="btn btn-sm btn-tinted">Connect AI</button>
-                <button id="btn-banner-usage" type="button" class="btn btn-sm">Guide</button>
+                <button id="btn-banner-api" type="button" class="btn btn-sm btn-tinted">${L('Connect AI', '接入 AI')}</button>
+                <button id="btn-banner-usage" type="button" class="btn btn-sm">${L('Guide', '指南')}</button>
               </div>
             </div>`
           : ''
@@ -315,51 +316,69 @@ export function renderImportTab(container, app) {
 
     <div class="seg-bar">
       <button class="seg-btn ${side === 'enemy' ? 'active' : ''}" data-side="enemy">
-        Opponent Courtesy List${state.enemyList ? ` · ${escapeHtml(state.enemyList.factionName)}` : ''}
+        ${L('Opponent Courtesy List', '敌方暗表 / 对手军表')}${state.enemyList ? ` · ${escapeHtml(state.enemyList.factionName)}` : ''}
       </button>
       <button class="seg-btn ${side === 'my' ? 'active' : ''}" data-side="my">
-        My Army List${state.myList ? ` · ${escapeHtml(state.myList.factionName)}` : ''}
+        ${L('My Army List', '己方军表')}${state.myList ? ` · ${escapeHtml(state.myList.factionName)}` : ''}
       </button>
     </div>
 
     <div class="desktop-grid-2">
       <div class="card card-tight">
         <div class="card-title" style="margin-bottom:8px">
-          <span>${currentList ? `Replace ${side === 'enemy' ? 'Opponent' : 'My'} Roster` : `Import ${side === 'enemy' ? 'Opponent Courtesy / Full List' : 'My Army List'}`}</span>
+          <span>${
+            currentList
+              ? side === 'enemy'
+                ? L('Replace Opponent Roster', '换表 / 重新导入敌方')
+                : L('Replace My Roster', '换表 / 重新导入己方')
+              : side === 'enemy'
+                ? L('Import Opponent Courtesy / Full List', '导入敌方暗表 / 明表')
+                : L('Import My Army List', '导入己方军表')
+          }</span>
           <div class="row" style="gap:6px">
-            ${side === 'enemy' && state.enemyList ? '<button id="btn-next-round" class="btn btn-sm" title="Clear opponent list & chat, keep my roster">Next Round</button>' : ''}
+            ${side === 'enemy' && state.enemyList ? `<button id="btn-next-round" class="btn btn-sm" title="${L('Clear opponent list & chat, keep my roster', '清空敌方暗表与对话，保留己方军表')}">${L('Next Round', '下一轮')}</button>` : ''}
           </div>
         </div>
 
         <label id="pdf-dropzone" class="pdf-drop ${currentList ? 'pdf-drop-compact' : ''}" for="pdf-file-input">
           <div class="pdf-drop-title">
-            Drop or Pick Infinity Army PDF / Screenshot (or Ctrl+V Image)
+            ${L('Drop or Pick Infinity Army PDF / Screenshot (or Ctrl+V Image)', '点此或拖入 Infinity Army PDF / 截图（支持 Ctrl+V 粘贴）')}
           </div>
           <div class="pdf-drop-sub" id="pdf-drop-status">
             ${
               uiState.ocrStatus
                 ? `⏳ ${escapeHtml(uiState.ocrStatus)}`
                 : aiReady && aiCfg.supportsVision
-                  ? `Official PDFs parse locally in <100ms · Scanned sheets & photos use ${escapeHtml(aiCfg.preset.shortName)} Vision`
-                  : 'Official English Army PDFs parse 100% locally offline · Connect a Vision AI key for photos/screenshots'
+                  ? L(
+                      `Official PDFs parse locally in <100ms · Scanned sheets & photos use ${escapeHtml(aiCfg.preset.shortName)} Vision`,
+                      `官方文字 PDF 本地毫秒解析 · 扫描版与截图使用 ${escapeHtml(aiCfg.preset.shortName)} 视觉模型对齐`
+                    )
+                  : L(
+                      'Official English Army PDFs parse 100% locally offline · Connect a Vision AI key for photos/screenshots',
+                      '官方文字 PDF 100% 本地离线解析 · 接入支持识图的 AI 后可识别拍照/微信截图'
+                    )
             }
           </div>
           <input id="pdf-file-input" type="file" accept=".pdf,application/pdf,image/*,.txt" multiple class="hidden" />
         </label>
 
         <details id="import-manual-drawer" ${!currentList ? 'open' : ''}>
-          <summary>${currentList ? 'Paste Army Code / Text / Change Faction & Mission' : 'Paste Army Code, Courtesy Text, or Select Faction & ITS18 Mission'}</summary>
+          <summary>${
+            currentList
+              ? L('Paste Army Code / Text / Change Faction & Mission', '展开：粘贴 Army Code / 文本 / 改阵营与任务')
+              : L('Paste Army Code, Courtesy Text, or Select Faction & ITS18 Mission', '粘贴 Army Code、暗表/明表文本，或直接选阵营与 ITS18 任务')
+          }</summary>
           <div style="margin-top:10px">
             <div class="grid-2" style="margin-bottom:8px">
               <div>
-                <div class="section-label" style="margin-top:0">Faction / Sectorial (Auto)</div>
+                <div class="section-label" style="margin-top:0">${L('Faction / Sectorial (Auto)', '阵营 / 分队（自动识别）')}</div>
                 <select id="faction-override" class="select">
-                  <option value="">Auto-detect (All 46 Factions)</option>
+                  <option value="">${L('Auto-detect (All 46 Factions)', '自动识别（全 46 阵营）')}</option>
                   ${factionOpts}
                 </select>
               </div>
               <div>
-                <div class="section-label" style="margin-top:0">Points Cap</div>
+                <div class="section-label" style="margin-top:0">${L('Points Cap', '对局上限')}</div>
                 <select id="pts-override" class="select">
                   <option value="300" ${Number(uiState.maxPointsOverride || 300) === 300 ? 'selected' : ''}>300 PTS / 6 SWC</option>
                   <option value="200" ${Number(uiState.maxPointsOverride) === 200 ? 'selected' : ''}>200 PTS / 4 SWC</option>
@@ -369,18 +388,21 @@ export function renderImportTab(container, app) {
               </div>
             </div>
 
-            <div class="section-label" style="margin-top:0">ITS Season 18 Mission (Optional)</div>
+            <div class="section-label" style="margin-top:0">${L('ITS Season 18 Mission (Optional)', 'ITS Season 18 任务（可选）')}</div>
             <select id="mission-select" class="select" style="margin-bottom:8px">
-              <option value="">-- Any Mission (General Deduction) --</option>
+              <option value="">${L('-- Any Mission (General Deduction) --', '-- 不限任务（通用推演）--')}</option>
               ${missionOpts}
             </select>
 
-            <textarea id="list-textarea" class="textarea" placeholder="Paste directly here:&#10;• Official Corvus Belli Army Code&#10;• Copied Courtesy List or Full List text from Infinity Army&#10;• Rough shorthand: Hassassin Bahram 300pts, Asawira Spitfire, Barid Hacker, 3x Ghulam, Rafiq Red Fury">${escapeHtml(draftText || '')}</textarea>
+            <textarea id="list-textarea" class="textarea" placeholder="${L(
+              'Paste directly here:\n• Official Corvus Belli Army Code\n• Copied Courtesy List or Full List text from Infinity Army\n• Rough shorthand: Hassassin Bahram 300pts, Asawira Spitfire, Barid Hacker, 3x Ghulam, Rafiq Red Fury',
+              '直接粘贴到这里：\n• 官方 Infinity Army Code\n• 官方复制的英文暗表 / 明表文本\n• 手打简写：Hassassin Bahram 300pts, Asawira Spitfire, Barid Hacker, 3x Ghulam'
+            )}">${escapeHtml(draftText || '')}</textarea>
 
             <div class="row" style="margin-top:8px">
-              <button id="btn-parse-list" class="btn btn-primary" style="flex:1">Parse &amp; Load</button>
-              <button id="btn-ai-clean" class="btn" title="Use connected AI to normalize messy shorthand before parsing">AI Clean</button>
-              <button id="btn-clear-draft" class="btn btn-ghost">Clear</button>
+              <button id="btn-parse-list" class="btn btn-primary" style="flex:1">${L('Parse & Load', '解析并载入')}</button>
+              <button id="btn-ai-clean" class="btn" title="${L('Use connected AI to normalize messy shorthand before parsing', '用已连接的 AI 规整凌乱手打文本后再解析')}">${L('AI Clean', 'AI 规整')}</button>
+              <button id="btn-clear-draft" class="btn btn-ghost">${L('Clear', '清空')}</button>
             </div>
           </div>
         </details>
@@ -390,28 +412,28 @@ export function renderImportTab(container, app) {
         currentList
           ? `<div class="card">
               <div class="card-title">
-                <span>${escapeHtml(currentList.factionName)} · ${currentList.listType === 'courtesy' ? 'Courtesy List' : 'Full Roster'}</span>
-                <span class="pill ${matchedCount === visibleEntries.length ? 'pill-green' : 'pill-amber'}">Matched ${matchedCount}/${visibleEntries.length}</span>
+                <span>${escapeHtml(currentList.factionName)} · ${currentList.listType === 'courtesy' ? L('Courtesy List', '暗表') : L('Full Roster', '明表')}</span>
+                <span class="pill ${matchedCount === visibleEntries.length ? 'pill-green' : 'pill-amber'}">${L('Matched', '已匹配')} ${matchedCount}/${visibleEntries.length}</span>
               </div>
 
               <div class="grid-2" style="margin-bottom:10px">
                 <div class="metric-box">
                   <div class="metric-val" style="font-size:17px">${currentList.estimatedVisiblePoints ?? currentList.declaredPoints} <span style="font-size:12px; font-weight:600; color:var(--text-dim)">/ ${currentList.maxPoints}</span></div>
-                  <div class="metric-lbl">Est. Visible PTS</div>
+                  <div class="metric-lbl">${L('Est. Visible PTS', '明面估算分值')}</div>
                 </div>
                 <div class="metric-box">
                   <div class="metric-val" style="font-size:17px">${currentList.estimatedVisibleSwc ?? currentList.declaredSwc} <span style="font-size:12px; font-weight:600; color:var(--text-dim)">/ ${currentList.maxSwc}</span></div>
-                  <div class="metric-lbl">Est. Visible SWC</div>
+                  <div class="metric-lbl">${L('Est. Visible SWC', '明面估算 SWC')}</div>
                 </div>
               </div>
 
               <div class="row" style="margin-bottom:10px">
-                <button id="btn-goto-intel" class="btn btn-primary" style="flex:1">Open Intel &amp; Lt Audit</button>
-                <button id="btn-goto-query" class="btn btn-tinted" style="flex:1">Open Marker Solver</button>
+                <button id="btn-goto-intel" class="btn btn-primary" style="flex:1">${L('Open Intel & Lt Audit', '查看情报与尉官排查')}</button>
+                <button id="btn-goto-query" class="btn btn-tinted" style="flex:1">${L('Open Marker Solver', '去排雷 / 查标')}</button>
               </div>
               ${
                 needAiRefineCount > 0 && aiReady
-                  ? `<button id="btn-semantic-refine" class="btn btn-sm btn-block" style="margin-bottom:10px">AI-Align ${needAiRefineCount} Ambiguous Loadout(s)</button>`
+                  ? `<button id="btn-semantic-refine" class="btn btn-sm btn-block" style="margin-bottom:10px">${L(`AI-Align ${needAiRefineCount} Ambiguous Loadout(s)`, `AI 语义精校 ${needAiRefineCount} 个存疑配置`)}</button>`
                   : ''
               }
               ${
@@ -422,11 +444,11 @@ export function renderImportTab(container, app) {
               <div>${entriesHtml}</div>
             </div>`
           : `<div class="card card-tight">
-              <div class="card-title"><span>Quick Tips</span><span class="pill pill-cyan">Zero-Friction</span></div>
+              <div class="card-title"><span>${L('Quick Tips', '快捷提示')}</span><span class="pill pill-cyan">${L('Zero-Friction', '零门槛')}</span></div>
               <div class="text-body">
-                • <strong>No roster handy?</strong> Pick any opponent faction above and click <strong>Parse &amp; Load</strong> to jump straight into the 1-Tap Camo/Mine Marker Solver.<br><br>
-                • <strong>Desktop / TTS Players:</strong> Drag and drop an Infinity Army PDF anywhere onto this window, or press <code>Ctrl+V</code> / <code>Cmd+V</code> to paste a screenshot directly.<br><br>
-                • <strong>100% Private:</strong> All roster math runs locally inside your browser. Zero tracking, zero server uploads.
+                • <strong>${L('No roster handy?', '手头暂时没军表？')}</strong> ${L('Pick any opponent faction above and click <strong>Parse & Load</strong> to jump straight into the 1-Tap Camo/Mine Marker Solver.', '在上方直接选定任意对手阵营点「解析并载入」，即可直接进入一键排雷器。')}<br><br>
+                • <strong>${L('Desktop / TTS Players:', '桌面 / TTS 玩家：')}</strong> ${L('Drag and drop an Infinity Army PDF anywhere onto this window, or press <code>Ctrl+V</code> / <code>Cmd+V</code> to paste a screenshot directly.', '直接把官方 PDF 拖到窗口任意处，或按 <code>Ctrl+V</code> / <code>Cmd+V</code> 直接粘贴截图导入。')}<br><br>
+                • <strong>${L('100% Private:', '100% 本地隐私：')}</strong> ${L('All roster math runs locally inside your browser. Zero tracking, zero server uploads.', '所有军表解析与分数推演全在本地浏览器运行，零上传、零追踪。')}
               </div>
             </div>`
       }

@@ -19,6 +19,8 @@ export const EN_MESSAGES = {
     themeToDarkToast: 'Switched to Dark Tactical mode',
     updateReady: 'New INFI-TAC update is ready.',
     updateReload: 'Reload',
+    dropTitle: 'Drop Infinity Army PDF or Screenshot',
+    dropSub: 'Official English PDFs parse 100% locally in <100ms · Scanned images use your connected Vision AI',
     renderError: 'Render error: {msg}',
     initError: 'Initialization failed: {msg}',
   },

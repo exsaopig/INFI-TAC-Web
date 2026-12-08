@@ -10,6 +10,7 @@
  */
 
 import { getFactionData, getIts18, flattenFactionOptions } from '../data/db.js';
+import { isZh, L } from '../i18n/index.js';
 import { computeBudgetSnapshot, isOpenSignatureCompatible } from '../engine/match-state.js';
 import { analyzeLieutenants } from '../engine/lt-analyzer.js';
 import {
@@ -286,7 +287,7 @@ export function formatLocalDeterministicAnswer(toolName, result) {
   if (result.error) return `⚠️ ${result.error}`;
 
   if (toolName === 'analyze_enemy_lieutenants') {
-    const lines = ['### Lieutenant Deduction (Offline Core)'];
+    const lines = [L('### Lieutenant Deduction (Offline Core)', '### 尉官排查（离线核心引擎）')];
     for (const s of result.summaryPoints || []) lines.push(`- ${s}`);
     if (result.visibleCandidates?.length) {
       lines.push('\n**Visible Candidates:**');
@@ -411,7 +412,7 @@ export function formatLocalDeterministicAnswer(toolName, result) {
   }
 
   if (toolName === 'search_n5_rules_and_its18') {
-    const lines = ['### Infinity N5.3 Rules & ITS18 Reference'];
+    const lines = [L('### Infinity N5.3 Rules & ITS18 Reference', '### Infinity N5.3 规则与 ITS18 任务速查')];
     for (const r of result.rules || []) {
       lines.push(`\n**${r.title}**\n${r.summary}`);
     }
@@ -650,7 +651,12 @@ export async function buildMatchContextPayload(matchState) {
       `• Side lock: Opponent=${ef.name} | Player=${myName || 'Not loaded'}`,
       `• Live Enemy Ledger: Remaining ${tb.remainingPts} PTS / ${tb.remainingSwc} SWC${tb.holomaskPtsSlackMax > 0 ? ` (up to ${tb.holomaskAdjustedPtsMax} PTS via ${holoUnitsStr} HoloMask)` : ''} · ${isGoingFirstBlind ? 'Going-First Blind (do not ask to count order tokens now!)' : `Order gap ${tb.orderGapTotal ?? 0} (${gapText})`} · ITS slots left: ${tb.itsSlotsRemaining ?? '?'}${revealedBrief ? ` · Revealed: ${revealedBrief}` : ''}`,
       `• Opening Minelayer Whitelist: ${mlWhitelistSummary || 'NONE (0 legal opening Minelayers in remaining budget)'}`,
-      `• Hard N5 Reminders: Camo Mines are ALWAYS S2 & Mim-3; Camo Lt STILL gives 1 Lt Order; 0 Lt Order = Strategos; Decoy Coherency = 8" ZoC; keep concise English tabletop style (~250-500 words) with decisive 🎯 Top Call first.`,
+      `• Hard N5 Reminders: Camo Mines are ALWAYS S2 & Mim-3; Camo Lt STILL gives 1 Lt Order; 0 Lt Order = Strategos; Decoy Coherency = 8" ZoC; keep concise tabletop style (~250-500 words) with decisive 🎯 Top Call first.`,
+      ...(isZh()
+        ? [
+            '• Output Language: Respond in crisp, natural Simplified Chinese tabletop phrasing (保留官方英文单位名与武器名，开篇直接给出「🎯 一选结论」).',
+          ]
+        : []),
     ];
   } else {
     contextBlocks.push('<ENEMY_COURTESY_LIST side="ENEMY_OPPONENT">\nNo opponent Courtesy List loaded yet.\n</ENEMY_COURTESY_LIST>');
@@ -681,8 +687,12 @@ export async function buildMatchContextPayload(matchState) {
     );
   }
 
+  const langDirective = isZh()
+    ? '\n\n[UI Language Preference: Simplified Chinese]\nRespond in crisp, natural Simplified Chinese tabletop phrasing (保留官方英文单位名与武器名，开篇直接给出「🎯 一选结论」).'
+    : '';
+
   return {
-    systemContent: `${SYSTEM_PROMPT}\n\n${contextBlocks.join('\n\n')}`,
+    systemContent: `${SYSTEM_PROMPT}${langDirective}\n\n${contextBlocks.join('\n\n')}`,
     liveAnchorBlock: liveAnchorLines.length
       ? `<LIVE_STATE_ANCHOR>\n${liveAnchorLines.join('\n')}\n</LIVE_STATE_ANCHOR>`
       : '',
